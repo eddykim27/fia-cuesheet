@@ -3,7 +3,7 @@
 <head data-k>
 <meta data-k charset="utf-8">
 <meta data-k name="viewport" content="width=device-width, initial-scale=1">
-<script src="config.js"></script>
+<script>window.CUE_API="https://script.google.com/macros/s/AKfycbz4uhbWuw3-1oO_Z651xvf6O2ERlvHPmMWYGlZtoJNY_LJcHWg7B9AfoSsTm_lrXmq3/exec";</script>
 <title data-k>큐시트 제작 및 스탭 업무분장</title>
 <link data-k rel="preconnect" href="https://fonts.googleapis.com">
 <link data-k rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1062,7 +1062,7 @@ async function apiSave(force){if(!dirty&&!force)return toast('이미 저장돼 �
     if(j.ok){BASE=j.rev;R.rev=j.rev;dirty=false;persist();updSave();$('#bannerWrap').innerHTML='';toast('저장했어요. 링크를 연 모든 사람에게 반영돼요')}
     else if(j.conflict){openModal(`<h3>다른 사람이 먼저 저장했어요</h3><p class="muted">내가 고치는 동안 다른 사람이 저장했어요. 어떻게 할까요?</p>
       <div class="mfoot"><button data-act="takeRemote">새 내용 불러오기 (내 변경 버리기)</button><button class="primary" data-act="forceSave">내 내용으로 덮어쓰기</button></div>`)}
-    else toast('저장하지 못했어요: '+(j.error||''))}catch(e){toast('저장하지 못했어요. 인터넷 연결을 확인해 주세요')}finally{b.disabled=false}}
+    else toast('저장하지 못했어요: '+(j.error||'')+' (서버 …'+API.slice(-14,-5)+')')}catch(e){toast('저장하지 못했어요. 인터넷 연결을 확인해 주세요')}finally{b.disabled=false}}
 document.addEventListener('click',async e=>{const a=e.target.closest('[data-act=takeRemote],[data-act=forceSave]');if(!a)return;closeModal();
   if(a.dataset.act==='forceSave')return apiSave(true);try{const j=U.remoteNew||await apiGet();if(j&&j.ok&&j.state){dirty=false;applyRemote(j);persist();$('#bannerWrap').innerHTML='';A={};renderAll();updSave();toast('새 내용을 불러왔어요')}}catch(_){toast('불러오지 못했어요')}});
 if(API){V.innerHTML='<section class="band"><div class="empty">최신 내용을 불러오는 중이에요…</div></section>';
