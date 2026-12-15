@@ -679,7 +679,7 @@ V.addEventListener('change',e=>{const el=e.target;if(el.dataset.df==='partsText'
 /* ======================= TIMELINE ======================= */
 function tlQ(){const q=U.tl.q||'',st=ST();let n=0;$$('.tl .tlr:not(.axis)',V).forEach(r=>{const p=st[r.querySelector('[data-person]')?.dataset.person];const on=!q||!p||(p.name+p.short).includes(q);r.style.display=on?'':'none';if(on)n++});const c=$('#tlCount');if(c)c.textContent=n+'명'}
 function tlList(all){const {asg,pIssue}=ana(),f={...U.tl,q:all?'':U.tl.q,part:PARTS().some(x=>x.id===U.tl.part)?U.tl.part:''},teams=[...new Set(S.staff.map(p=>p.team).filter(Boolean))];
-  const list=S.staff.filter(p=>(!f.team||p.team===f.team)&&(!f.part||(asg[p.id]||[]).some(a=>a.t.part===f.part))&&(!f.issues||pIssue.has(p.id)||!(asg[p.id]||[]).length&&!parseAvail(PD(p).avail).absent)&&(!f.q||(p.name+p.short).includes(f.q)));
+  const list=S.staff.filter(p=>!parseAvail(PD(p).avail).absent&&(!f.team||p.team===f.team)&&(!f.part||(asg[p.id]||[]).some(a=>a.t.part===f.part))&&(!f.issues||pIssue.has(p.id)||!(asg[p.id]||[]).length&&!parseAvail(PD(p).avail).absent)&&(!f.q||(p.name+p.short).includes(f.q)));
   const first=p=>(asg[p.id]||[]).reduce((m,a)=>Math.min(m,a.st),9999);
   return list.sort((a,b)=>f.sort==='name'?a.name.localeCompare(b.name,'ko'):f.sort==='start'?first(a)-first(b):(teams.indexOf(a.team)-teams.indexOf(b.team))||a.name.localeCompare(b.name,'ko'))}
 function tlExport(){const d=day(),W=1200,X=m=>Math.round((Math.min(Math.max(m,d.st),d.en)-d.st)/Math.max(1,d.en-d.st)*W),{asg,gapsBy,flag}=ana(),pm=P(),cr=crDay(),list=tlList();
