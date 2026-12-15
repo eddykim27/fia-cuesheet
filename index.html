@@ -170,6 +170,7 @@ tr.hide{display:none}
 .gapb{position:absolute;top:3px;bottom:3px;background:var(--gap);color:var(--gapink);border-radius:3px;font-size:11px;padding:2px 4px;overflow:hidden;white-space:nowrap;cursor:pointer;border:1px dashed var(--gapink)}
 .bar{position:absolute;height:20px;border-radius:3px;background:var(--pc);color:#fff;font-size:11.5px;padding:2px 5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:pointer;border:0;min-height:0;line-height:16px}
 .bar.allb{background:color-mix(in srgb,var(--pc) 30%,transparent);color:var(--ink)}
+.gq{display:inline-flex;align-items:center;gap:6px;font-size:13px}.gq input{padding:5px 8px;border:1px solid var(--line);border-radius:6px;font:inherit;background:var(--paper,#fff)}.gq .x{border:0;background:none;font-size:16px;cursor:pointer;padding:0 4px}.chip.hl{outline:2px solid var(--ink);font-weight:700}
 .tlgrp{padding:6px 8px 3px;font-size:12px;font-weight:700;color:var(--ink);border-left:4px solid var(--pc);background:color-mix(in srgb,var(--pc) 12%,transparent);margin-top:6px}
 .bar.bad{outline:2px solid var(--acc);outline-offset:1px}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin:8px 0}
@@ -287,7 +288,7 @@ let staleDraft=API?null:(draft&&draft.dirty&&draft.base!==BASE?draft:null);
 function persist(){try{localStorage.setItem(LSK,JSON.stringify({base:BASE,dirty,state:R}))}catch(e){}}
 let pT=0;const persistSoon=()=>{clearTimeout(pT);pT=setTimeout(persist,400)};
 
-const U={line:'thin',selA:null,selB:null,rv:false,rvOpen:{},ev:null,day:null,view:'home',listKind:'cue',part:'all',compact:false,tl:{team:'',part:'',issues:false,sort:'part',q:''},sq:'',steam:'',drawer:null,candAll:false,candQ:''};
+const U={line:'thin',selA:null,selB:null,rv:false,rvOpen:{},ev:null,day:null,view:'home',listKind:'cue',part:'all',compact:false,tl:{team:'',part:'',issues:false,sort:'part',q:''},sq:'',steam:'',drawer:null,candAll:false,candQ:'',gq:''};
 const undoStack=[];let pending=null;
 const snap=()=>JSON.stringify(R);
 function pushUndo(s){undoStack.push(s||snap());if(undoStack.length>80)undoStack.shift()}
@@ -523,7 +524,9 @@ function colSpans(rows,pl,pid){const out={},cov={};const endRow=t=>{const en=toM
     for(let k=ri+1;k<=end;k++){const more=pl[k+'|'+pid];if(more){all.push(...more);end=Math.max(end,...more.map(endRow))}}
     out[ri]={end,tasks:all,rng:{st:rows[ri].st,en:rows[end].en}};for(let k=ri;k<=end;k++)cov[k]=ri}
   return{out,cov}}
-function placeTasks(rows){const pl={};for(const t of [...TASKS()].sort((a,b)=>(toMin(a.st)??0)-(toMin(b.st)??0)||(toMin(a.en)??0)-(toMin(b.en)??0))){const k=rowFor(rows,toMin(t.st)??0)+'|'+t.part;(pl[k]=pl[k]||[]).push(t)}return pl}
+function gqIds(){const q=(U.gq||'').trim();if(!q)return null;return new Set(S.staff.filter(p=>((p.name||'')+' '+(p.short||'')).includes(q)).map(p=>p.id))}
+function gqHit(t,ids){return !ids||t.all||t.ppl.some(id=>ids.has(id))}
+function placeTasks(rows,flt){const pl={};for(const t of [...TASKS()].filter(t=>!flt||flt(t)).sort((a,b)=>(toMin(a.st)??0)-(toMin(b.st)??0)||(toMin(a.en)??0)-(toMin(b.en)??0))){const k=rowFor(rows,toMin(t.st)??0)+'|'+t.part;(pl[k]=pl[k]||[]).push(t)}return pl}
 function cardHTML(t,r,pc){const {flag}=ana(),need=+t.need||0,short=!t.all&&need&&t.ppl.length<need;
   const same=toMin(t.st)===r.st&&toMin(t.en)===r.en;
   return `<div class="card ${short?'short':''}" data-s="${toMin(t.st)??0}" data-e="${toMin(t.en)??0}" data-task="${esc(t.id)}" style="--pc:${esc(pc)}" tabindex="0"><div class="ch"><span class="tt">${esc(t.title||'(제목 없음)')}</span><span class="tm">${esc(t.st)}~${esc(t.en)}</span>${need?`<span class="need">${t.ppl.length}/${need}</span>`:''}</div>
@@ -534,19 +537,24 @@ function rosterRow(parts){const {asg}=ana(),d=day(),ppl=[...S.staff].sort((a,b)=
     return `<div class="rh">${inn.length}명${out?` <span class="muted">· 불참 ${out}</span>`:''}</div><div class="chips">${inn.map(p=>{const av=parseAvail(PD(p).avail),n=(asg[p.id]||[]).length,t=[av.st>d.st?fmt(av.st)+'~':'',av.en<d.en?'~'+fmt(av.en):''].filter(Boolean).join(' ');
       return `<span class="chip ${n?'':'idle'}" data-person="${esc(p.id)}" title="${esc(p.name)}${t?' '+t:''}${n?` · 업무 ${n}건`:' · 아직 배치 없음'}">${esc(p.short||p.name)}${t?`<small> ${esc(t)}</small>`:''}</span>`}).join('')||'<span class="muted">명단에서 이 파트를 고른 사람이 없어요</span>'}</div>`};
   return `<tr class="roster"><td class="tc">파트 인원<br><small class="muted">점선 = 미배치</small></td>${isCue()?'<td class="cc"></td>':''}${parts.map(pt=>`<td style="--pc:${esc(pt.color)}">${cell(pt)}</td>`).join('')}</tr>`}
-function renderGrid(){if(!PARTS().some(p=>p.id===U.part))U.part='all';const rows=gridRows(),pl=placeTasks(rows),pm=P(),showP=p=>!p.common||TASKS().some(t=>t.part===p.id),parts=(U.part==='all'?PARTS():PARTS().filter(p=>p.id===U.part)).filter(showP),c=cueCalc();
+function renderGrid(){if(!PARTS().some(p=>p.id===U.part))U.part='all';const pm=P(),showP=p=>!p.common||TASKS().some(t=>t.part===p.id),parts=(U.part==='all'?PARTS():PARTS().filter(p=>p.id===U.part)).filter(showP);
   const cnt=pid=>TASKS().filter(t=>t.part===pid).length;
   V.innerHTML=`<section class="band"><div class="head"><div><h1>스탭 배치</h1><p class="sub">칸의 + 로 업무를 만들고, 업무를 눌러 사람을 넣고 빼요. 붉은 이름은 시간이 겹치거나 올 수 없는 시간에 들어간 사람이에요.</p></div>
   <div class="tools"><button data-act="exp" data-fmt="pdf" data-kind="grid">PDF</button><button data-act="exp" data-fmt="png" data-kind="grid">이미지</button><button data-act="gridExport">스탭 큐시트 복사</button><button class="primary" data-act="review">검토</button></div></div>
   ${dayChips()}<div class="chipbar"><button class="pchip ${U.part==='all'?'on':''}" data-act="part" data-part="all">전체 파트</button>${PARTS().filter(showP).map(p=>`<button class="pchip ${U.part===p.id?'on':''}" draggable="true" data-dragpart="${esc(p.id)}" data-act="part" data-part="${esc(p.id)}" style="--pc:${esc(p.color)}"><span class="dot"></span>${esc(p.name)} <small>${cnt(p.id)}</small></button>`).join('')}
-  <label class="ck" style="margin-left:8px"><input type="checkbox" data-act="compact" ${U.compact?'checked':''}> 업무 없는 시간 숨기기</label></div>
-  ${PARTS().length?`<div class="scroll"><table class="grid"><thead><tr><th class="tc">TIME</th>${isCue()?'<th class="cc">진행</th>':''}${parts.map(p=>`<th style="--pc:${esc(p.color)}" draggable="true" data-dragpart="${esc(p.id)}" title="끌어서 순서 바꾸기"><span class="grip">⠿</span><span class="dot"></span>${esc(p.name)}</th>`).join('')}</tr></thead><tbody>${rosterRow(parts)}
+  <label class="ck" style="margin-left:8px"><input type="checkbox" data-act="compact" ${U.compact?'checked':''}> 업무 없는 시간 숨기기</label>
+  <label class="gq" style="margin-left:auto">사람 검색 <input id="gq" value="${esc(U.gq)}" placeholder="이름" size="8"><button class="x" data-act="gqClr" title="지우기" ${U.gq?'':'hidden'}>×</button><span id="gqInfo" class="muted"></span></label></div>
+  <div id="gridWrap">${gridTable(parts)}</div></section>`;gqInfo();requestAnimationFrame(layoutCards)}
+function gridTable(parts){if(!PARTS().length)return '<div class="empty">설정에서 파트를 먼저 추가해 주세요.</div>';const ids=gqIds(),rows=gridRows(),pl=placeTasks(rows,ids?t=>gqHit(t,ids):null),c=cueCalc(),hideE=U.compact||!!ids;if(ids){const hp=parts.filter(p=>TASKS().some(t=>t.part===p.id&&!t.all&&gqHit(t,ids)));if(hp.length)parts=hp}
+  return `<div class="scroll"><table class="grid"><thead><tr><th class="tc">TIME</th>${isCue()?'<th class="cc">진행</th>':''}${parts.map(p=>`<th style="--pc:${esc(p.color)}" draggable="true" data-dragpart="${esc(p.id)}" title="끌어서 순서 바꾸기"><span class="grip">⠿</span><span class="dot"></span>${esc(p.name)}</th>`).join('')}</tr></thead><tbody>${ids?'':rosterRow(parts)}
   ${(()=>{const SP={};for(const p of parts)SP[p.id]=colSpans(rows,pl,p.id);return rows.map((r,ri)=>{const has=parts.some(p=>SP[p.id].cov[ri]!=null);let cc='';
     if(r.kind==='cue'){const g=S.cue.segs[r.gi],x=c[r.gi],no=x.nos.find(v=>v!=null);cc=`${no!=null?`<b>${no}</b>`:''}${esc(g.items[0]?.t||'')}${g.items.length>1?` <i>외 ${g.items.length-1}</i>`:''}<small>${esc((g.perf||'').split('\n')[0])}</small>`}
     if(r.kind==='post')cc='예배 후';
-    return `<tr data-ri="${ri}" data-st="${r.st}" data-en="${r.en}" class="${r.kind} ${U.compact&&!has?'hide':''} ${r.kind==='cue'&&r.gi>0&&S.cue.segs[r.gi].sep?'sep':''}"><td class="tc">${fmt(r.st)}~${r.kind==='post'?'':fmt(r.en)}</td>${isCue()?`<td class="cc">${cc}</td>`:''}${parts.map(p=>{const sp=SP[p.id],o=sp.out[ri];if(sp.cov[ri]!=null&&!o)return '';const rs=o&&o.end>ri?` rowspan="${o.end-ri+1}"`:'';
+    return `<tr data-ri="${ri}" data-st="${r.st}" data-en="${r.en}" class="${r.kind} ${hideE&&!has?'hide':''} ${r.kind==='cue'&&r.gi>0&&S.cue.segs[r.gi].sep?'sep':''}"><td class="tc">${fmt(r.st)}~${r.kind==='post'?'':fmt(r.en)}</td>${isCue()?`<td class="cc">${cc}</td>`:''}${parts.map(p=>{const sp=SP[p.id],o=sp.out[ri];if(sp.cov[ri]!=null&&!o)return '';const rs=o&&o.end>ri?` rowspan="${o.end-ri+1}"`:'';
       return `<td class="pc ${rs?'span':''}" data-row="${ri}" data-part="${esc(p.id)}" data-rs="${o?o.rng.st:r.st}" data-re="${o?o.rng.en:r.en}"${rs}>${o?lanesHTML(o.tasks,o.rng,p.color):''}<button class="add" data-act="taskNew" title="${esc(p.name)} 업무 추가" aria-label="업무 추가">+</button></td>`}).join('')}</tr>`}).join('')})()}
-  </tbody></table></div>`:'<div class="empty">설정에서 파트를 먼저 추가해 주세요.</div>'}</section>`;requestAnimationFrame(layoutCards)}
+  </tbody></table></div>`}
+function gqInfo(){const el=$('#gqInfo');if(!el)return;const ids=gqIds();el.textContent=ids?(ids.size?` ${TASKS().filter(t=>!t.all&&t.ppl.some(id=>ids.has(id))).length}건`:' 없는 이름'):'';const x=$('.gq .x',V);if(x)x.hidden=!U.gq;$$('.grid .card .chip[data-person]',V).forEach(c=>c.classList.toggle('hl',!!ids&&ids.has(c.dataset.person)))}
+function gridRefresh(){const w=$('#gridWrap',V);if(!w)return renderGrid();const showP=p=>!p.common||TASKS().some(t=>t.part===p.id),parts=(U.part==='all'?PARTS():PARTS().filter(p=>p.id===U.part)).filter(showP);w.innerHTML=gridTable(parts);gqInfo();requestAnimationFrame(layoutCards)}
 function lanesHTML(ts,rng,pc){const L=[];for(const t of [...ts].sort((a,b)=>(toMin(a.st)??0)-(toMin(b.st)??0))){const s=toMin(t.st)??0;let l=L.find(x=>x.end<=s);if(!l){l={end:0,ts:[]};L.push(l)}l.ts.push(t);l.end=Math.max(l.end,toMin(t.en)??s)}
   if(L.length<2)return ts.map(t=>cardHTML(t,rng,pc)).join('');return `<div class="lanes" style="--n:${L.length}">${L.map(l=>`<div class="lane">${l.ts.map(t=>cardHTML(t,rng,pc)).join('')}</div>`).join('')}</div>`}
 function layoutCards(){const tds=$$('.grid td.pc',V).filter(td=>td.querySelector('.card'));tds.forEach(td=>$$('.card',td).forEach(c=>{c.style.marginTop='';c.style.minHeight=''}));
@@ -876,6 +884,7 @@ V.addEventListener('input',e=>{const el=e.target,d=el.dataset;
   if(d.df){const dd=S.days.find(x=>x.id===el.closest('[data-dayid]').dataset.dayid);if(d.df==='cue'){const on=el.checked;S.days.forEach(x=>x.cue=on&&x===dd);changed();$$('[data-df=cue]',V).forEach(c=>{c.checked=c.closest('[data-dayid]').dataset.dayid===dd.id&&on});return}else dd[d.df]=el.value;changed();
     const lab=el.closest('[data-dayid]').querySelector('.dlabel');if(lab)lab.textContent=dlab(dd,false);return}
   if(d.tf2){U.tl[d.tf2]=el.type==='checkbox'?el.checked:el.value;if(d.tf2==='q'){tlQ();return}renderTimeline();return}
+  if(el.id==='gq'){U.gq=el.value;gridRefresh();return}
   if(el.id==='sq'){U.sq=el.value;const list=S.staff.filter(p=>(!U.steam||p.team===U.steam)&&(!U.sq||(p.name+p.short+p.note).includes(U.sq)));const tb=$('table.staff tbody',V);if(tb)tb.innerHTML=list.map(staffRow).join('');return}
   if(el.id==='steam'){U.steam=el.value;renderStaff();return}
   if(d.set){S.settings[d.set]=el.type==='checkbox'?el.checked:el.value;changed();return}
@@ -947,6 +956,7 @@ document.addEventListener('click',e=>{const pc=e.target.closest&&e.target.closes
   case 'evDup':{const e=R.events.find(x=>x.id===el.closest('[data-ev]').dataset.ev),c=JSON.parse(JSON.stringify(e));c.id=uid('e');c.cue.title=evTitle(e)+' (복사)';mutate(()=>R.events.push(c));break}
   case 'evDel':{const id=el.closest('[data-ev]').dataset.ev;if(armed(el)){mutate(()=>{R.events=R.events.filter(x=>x.id!==id)});toast('지웠어요 (되돌리기 가능)')}break}
   case 'listKind':U.listKind=el.dataset.k;if(el.dataset.k==='grid')U.part='all';renderView();break;
+  case 'gqClr':U.gq='';{const i=$('#gq');if(i)i.value=''}gridRefresh();break;
   case 'compact':U.compact=el.checked;renderView();break;
   case 'taskNew':{const td=el.closest('td'),rows=gridRows(),r=rows[+td.dataset.row];const t={id:uid('t'),day:curDay().id,part:td.dataset.part,st:fmt(r.st),en:fmt(r.kind==='post'?day().en:r.en),title:'',ppl:[],ext:'',note:'',need:0,all:false,multi:false};
     mutate(()=>S.tasks.push(t));openDrawer('task',t.id);setTimeout(()=>$('#drawer [data-tf="title"]')?.focus());break}
