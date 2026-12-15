@@ -170,6 +170,7 @@ tr.hide{display:none}
 .gapb{position:absolute;top:3px;bottom:3px;background:var(--gap);color:var(--gapink);border-radius:3px;font-size:11px;padding:2px 4px;overflow:hidden;white-space:nowrap;cursor:pointer;border:1px dashed var(--gapink)}
 .bar{position:absolute;height:20px;border-radius:3px;background:var(--pc);color:#fff;font-size:11.5px;padding:2px 5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:pointer;border:0;min-height:0;line-height:16px}
 .bar.allb{background:color-mix(in srgb,var(--pc) 30%,transparent);color:var(--ink)}
+.tlgrp{padding:6px 8px 3px;font-size:12px;font-weight:700;color:var(--ink);border-left:4px solid var(--pc);background:color-mix(in srgb,var(--pc) 12%,transparent);margin-top:6px}
 .bar.bad{outline:2px solid var(--acc);outline-offset:1px}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin:8px 0}
 .legend span{display:inline-flex;gap:5px;align-items:center}.lg{width:22px;height:12px;border-radius:2px;display:inline-block}
@@ -286,7 +287,7 @@ let staleDraft=API?null:(draft&&draft.dirty&&draft.base!==BASE?draft:null);
 function persist(){try{localStorage.setItem(LSK,JSON.stringify({base:BASE,dirty,state:R}))}catch(e){}}
 let pT=0;const persistSoon=()=>{clearTimeout(pT);pT=setTimeout(persist,400)};
 
-const U={line:'thin',selA:null,selB:null,rv:false,rvOpen:{},ev:null,day:null,view:'home',listKind:'cue',part:'all',compact:false,tl:{team:'',part:'',issues:false,sort:'team',q:''},sq:'',steam:'',drawer:null,candAll:false,candQ:''};
+const U={line:'thin',selA:null,selB:null,rv:false,rvOpen:{},ev:null,day:null,view:'home',listKind:'cue',part:'all',compact:false,tl:{team:'',part:'',issues:false,sort:'part',q:''},sq:'',steam:'',drawer:null,candAll:false,candQ:''};
 const undoStack=[];let pending=null;
 const snap=()=>JSON.stringify(R);
 function pushUndo(s){undoStack.push(s||snap());if(undoStack.length>80)undoStack.shift()}
@@ -677,10 +678,13 @@ V.addEventListener('change',e=>{if(e.target.id==='fBgPick'){const v=e.target.val
 V.addEventListener('change',e=>{const el=e.target;if(el.dataset.df==='partsText'){const box=el.closest('[data-dayid]'),dd=S.days.find(x=>x.id===box.dataset.dayid);pushUndo();dd.partsText=el.value;syncParts(dd);changed();el.value=dd.partsText;box.querySelector('[data-pv]').innerHTML=partChips(dd)}});
 
 /* ======================= TIMELINE ======================= */
-function tlQ(){const q=U.tl.q||'',st=ST();let n=0;$$('.tl .tlr:not(.axis)',V).forEach(r=>{const p=st[r.querySelector('[data-person]')?.dataset.person];const on=!q||!p||(p.name+p.short).includes(q);r.style.display=on?'':'none';if(on)n++});const c=$('#tlCount');if(c)c.textContent=n+'명'}
+function tlQ(){const q=U.tl.q||'',st=ST();let n=0;$$('.tl .tlr:not(.axis)',V).forEach(r=>{const p=st[r.querySelector('[data-person]')?.dataset.person];const on=!q||!p||(p.name+p.short).includes(q);r.style.display=on?'':'none';if(on)n++});$$('.tl .tlgrp',V).forEach(g=>{let e=g.nextElementSibling,v=false;while(e&&!e.classList.contains('tlgrp')){if(e.style.display!=='none')v=true;e=e.nextElementSibling}g.style.display=v?'':'none'});const c=$('#tlCount');if(c)c.textContent=n+'명'}
+function tlPK(p,asg){const po=PARTS().map(x=>x.id),mine=(PD(p).parts||[]).filter(id=>po.includes(id));if(mine.length)return po.indexOf(mine[0]);const m={};(asg[p.id]||[]).forEach(a=>m[a.t.part]=(m[a.t.part]||0)+a.en-a.st);const top=Object.keys(m).sort((x,y)=>m[y]-m[x])[0];return top&&po.includes(top)?po.indexOf(top):999}
 function tlList(all){const {asg,pIssue}=ana(),f={...U.tl,q:all?'':U.tl.q,part:PARTS().some(x=>x.id===U.tl.part)?U.tl.part:''},teams=[...new Set(S.staff.map(p=>p.team).filter(Boolean))];
   const list=S.staff.filter(p=>!parseAvail(PD(p).avail).absent&&(!f.team||p.team===f.team)&&(!f.part||(asg[p.id]||[]).some(a=>a.t.part===f.part))&&(!f.issues||pIssue.has(p.id)||!(asg[p.id]||[]).length&&!parseAvail(PD(p).avail).absent)&&(!f.q||(p.name+p.short).includes(f.q)));
   const first=p=>(asg[p.id]||[]).reduce((m,a)=>Math.min(m,a.st),9999);
+  const pk=p=>tlPK(p,asg);
+  if(f.sort==='part')return list.sort((a,b)=>pk(a)-pk(b)||(teams.indexOf(a.team)-teams.indexOf(b.team))||a.name.localeCompare(b.name,'ko'));
   return list.sort((a,b)=>f.sort==='name'?a.name.localeCompare(b.name,'ko'):f.sort==='start'?first(a)-first(b):(teams.indexOf(a.team)-teams.indexOf(b.team))||a.name.localeCompare(b.name,'ko'))}
 function tlExport(){const d=day(),W=1200,X=m=>Math.round((Math.min(Math.max(m,d.st),d.en)-d.st)/Math.max(1,d.en-d.st)*W),{asg,gapsBy,flag}=ana(),pm=P(),cr=crDay(),list=tlList();
   const B='border:1px solid #999;font-family:NanumBarunGothic,Arial,sans-serif;font-size:10pt;vertical-align:middle;',ticks=[];for(let m=Math.ceil(d.st/60)*60;m<=d.en;m+=60)ticks.push(m);
@@ -688,7 +692,8 @@ function tlExport(){const d=day(),W=1200,X=m=>Math.round((Math.min(Math.max(m,d.
   const lines=c=>ticks.map(m=>ab(X(m),1,`top:0;bottom:0;background:${c}`)).join('');
   let h=`<table style="border-collapse:collapse"><tr><td colspan="2" style="${B}font-size:14pt;font-weight:bold;text-align:center;height:34px">${esc(evLabel(S))}${S.days.length>1?' · '+esc(dlab(curDay())):''} · 사람별 타임라인</td></tr>
   <tr><td style="${B}width:150px;background:#d9d9d9;font-weight:bold;padding:4px 6px">이름</td><td style="${B}background:#d9d9d9;padding:0"><div style="position:relative;width:${W}px;height:24px">${lines('#888')}${ticks.map(m=>`<span style="position:absolute;left:${X(m)+3}px;top:4px;font-size:9pt">${fmt(m)}</span>`).join('')}</div></td></tr>`;
-  for(const p of list){const av=parseAvail(PD(p).avail),items=(asg[p.id]||[]).map(a=>({...a})).sort((a,b)=>a.st-b.st),ends=[];
+  let lastG=null;for(const p of list){if(U.tl.sort==='part'){const gk=tlPK(p,asg);if(gk!==lastG){lastG=gk;const gp=gk<999?PARTS()[gk]:null;h+=`<tr data-brk="1"><td colspan="2" style="${B}padding:4px 8px;font-weight:bold;background:#f2f2f2;border-left:5px solid ${esc(gp?.color||'#999')}">${esc(gp?.name||'파트 없음')}</td></tr>`}}
+    const av=parseAvail(PD(p).avail),items=(asg[p.id]||[]).map(a=>({...a})).sort((a,b)=>a.st-b.st),ends=[];
     for(const it of items){let l=ends.findIndex(e=>e<=it.st);if(l<0){l=ends.length;ends.push(0)}ends[l]=it.en;it.lane=l}
     const H=Math.max(1,ends.length)*22+6;let body=lines('#e6e6e6');
     if(cr&&S.settings.ignoreCue)body+=ab(X(cr.st),X(cr.en)-X(cr.st),'top:0;bottom:0;background:#f2f2f2');
@@ -710,16 +715,16 @@ function renderTimeline(){const d=day(),W=Math.max(1,d.en-d.st),pc=m=>((Math.min
   ${dayChips()}<div class="opts"><label>검색 <input data-tf2="q" value="${esc(f.q)}" size="8"></label>
   <label>소속 <select data-tf2="team"><option value="">전체</option>${teams.map(t=>`<option ${f.team===t?'selected':''}>${esc(t)}</option>`).join('')}</select></label>
   <label>파트 <select data-tf2="part"><option value="">전체</option>${PARTS().map(p=>`<option value="${esc(p.id)}" ${f.part===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>
-  <label>정렬 <select data-tf2="sort"><option value="team" ${f.sort==='team'?'selected':''}>소속순</option><option value="name" ${f.sort==='name'?'selected':''}>이름순</option><option value="start" ${f.sort==='start'?'selected':''}>첫 업무 시간순</option></select></label>
+  <label>정렬 <select data-tf2="sort"><option value="part" ${f.sort==='part'?'selected':''}>파트순</option><option value="team" ${f.sort==='team'?'selected':''}>소속순</option><option value="name" ${f.sort==='name'?'selected':''}>이름순</option><option value="start" ${f.sort==='start'?'selected':''}>첫 업무 시간순</option></select></label>
   <label class="ck"><input type="checkbox" data-tf2="issues" ${f.issues?'checked':''}> 문제 있는 사람만</label></div>
   <div class="legend"><span><i class="lg" style="background:var(--gap);border:1px dashed var(--gapink)"></i>공백 ${+S.settings.gapMin||30}분 이상</span><span><i class="lg off" style="position:static"></i>올 수 없는 시간</span><span><i class="lg" style="border:2px solid var(--acc)"></i>겹침·시간 밖(빨간 테두리)</span>${S.settings.ignoreCue?'<span><i class="lg" style="background:color-mix(in srgb,var(--ink) 8%,transparent)"></i>예배 시간(공백 검사 제외)</span>':''}</div>
   <div class="tl"><div class="tlr axis"><div class="who"><b>이름</b><small>참석 <span id="tlCount">${list.length}명</span></small></div><div class="track" style="height:30px">${tk(true)}</div></div>
-  ${list.map(p=>{const av=parseAvail(PD(p).avail),items=(asg[p.id]||[]).map(a=>({...a})).sort((a,b)=>a.st-b.st),ends=[];
+  ${list.map((p,ix)=>{const gk=f.sort==='part'?tlPK(p,asg):null,gp=gk!=null&&gk<999?PARTS()[gk]:null,ghd=f.sort==='part'&&(ix===0||tlPK(list[ix-1],asg)!==gk)?`<div class="tlgrp" style="--pc:${esc(gp?.color||'#999')}">${esc(gp?.name||'파트 없음')}</div>`:'';const av=parseAvail(PD(p).avail),items=(asg[p.id]||[]).map(a=>({...a})).sort((a,b)=>a.st-b.st),ends=[];
     for(const it of items){let l=ends.findIndex(e=>e<=it.st);if(l<0){l=ends.length;ends.push(0)}ends[l]=it.en;it.lane=l}
     const H=Math.max(1,ends.length)*24+8;let off='';
     if(av.absent)off=`<div class="off" style="left:0;width:100%"></div>`;else{if(av.st>d.st)off+=`<div class="off" style="left:0;width:${pw(d.st,av.st)}"></div>`;if(av.en<d.en)off+=`<div class="off" style="left:${pc(av.en)};width:${pw(av.en,d.en)}"></div>`}
     const nT=items.length,hrs=items.reduce((s,a)=>s+a.en-a.st,0);
-    return `<div class="tlr"><button class="who ${pIssue.has(p.id)||(!nT&&!av.absent)?'hasissue':''}" data-person="${esc(p.id)}"><b>${esc(p.short)}</b><small>${esc(p.team)} · ${esc(av.label)}${nT?` · ${nT}건 ${dur(hrs)}`:av.absent?'':' · 미배치'}</small></button>
+    return ghd+`<div class="tlr"><button class="who ${pIssue.has(p.id)||(!nT&&!av.absent)?'hasissue':''}" data-person="${esc(p.id)}"><b>${esc(p.short)}</b><small>${esc(p.team)} · ${esc(av.label)}${nT?` · ${nT}건 ${dur(hrs)}`:av.absent?'':' · 미배치'}</small></button>
     <div class="track" style="height:${H}px">${tk(false)}${cr&&S.settings.ignoreCue?`<div class="band-cue" style="left:${pc(cr.st)};width:${pw(cr.st,cr.en)}"></div>`:''}${off}
     ${av.absent?'':allT.map(t=>`<button class="bar allb" data-task="${esc(t.id)}" style="--pc:${esc(pm[t.part]?.color||'#888')};left:${pc(toMin(t.st))};width:${pw(toMin(t.st),toMin(t.en))};top:${H-12}px;height:8px;padding:0" title="${esc(t.title)} (전원)"></button>`).join('')}
     ${(gapsBy[p.id]||[]).map(g=>`<div class="gapb" data-person="${esc(p.id)}" style="left:${pc(g.st)};width:${pw(g.st,g.en)}" title="공백 ${fmt(g.st)}~${fmt(g.en)}">공백 ${dur(g.en-g.st)}</div>`).join('')}
