@@ -711,9 +711,9 @@ function renderTimeline(){const d=day(),W=Math.max(1,d.en-d.st),pc=m=>((Math.min
   <label>소속 <select data-tf2="team"><option value="">전체</option>${teams.map(t=>`<option ${f.team===t?'selected':''}>${esc(t)}</option>`).join('')}</select></label>
   <label>파트 <select data-tf2="part"><option value="">전체</option>${PARTS().map(p=>`<option value="${esc(p.id)}" ${f.part===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>
   <label>정렬 <select data-tf2="sort"><option value="team" ${f.sort==='team'?'selected':''}>소속순</option><option value="name" ${f.sort==='name'?'selected':''}>이름순</option><option value="start" ${f.sort==='start'?'selected':''}>첫 업무 시간순</option></select></label>
-  <label class="ck"><input type="checkbox" data-tf2="issues" ${f.issues?'checked':''}> 문제 있는 사람만</label><span class="sum" id="tlCount">${list.length}명</span></div>
+  <label class="ck"><input type="checkbox" data-tf2="issues" ${f.issues?'checked':''}> 문제 있는 사람만</label></div>
   <div class="legend"><span><i class="lg" style="background:var(--gap);border:1px dashed var(--gapink)"></i>공백 ${+S.settings.gapMin||30}분 이상</span><span><i class="lg off" style="position:static"></i>올 수 없는 시간</span><span><i class="lg" style="background:var(--acc)"></i>겹침·시간 밖</span>${S.settings.ignoreCue?'<span><i class="lg" style="background:color-mix(in srgb,var(--ink) 8%,transparent)"></i>예배 시간(공백 검사 제외)</span>':''}</div>
-  <div class="tl"><div class="tlr axis"><div class="who"><b>이름</b></div><div class="track" style="height:30px">${tk(true)}</div></div>
+  <div class="tl"><div class="tlr axis"><div class="who"><b>이름</b><small>참석 <span id="tlCount">${list.length}명</span></small></div><div class="track" style="height:30px">${tk(true)}</div></div>
   ${list.map(p=>{const av=parseAvail(PD(p).avail),items=(asg[p.id]||[]).map(a=>({...a})).sort((a,b)=>a.st-b.st),ends=[];
     for(const it of items){let l=ends.findIndex(e=>e<=it.st);if(l<0){l=ends.length;ends.push(0)}ends[l]=it.en;it.lane=l}
     const H=Math.max(1,ends.length)*24+8;let off='';
