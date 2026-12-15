@@ -170,7 +170,7 @@ tr.hide{display:none}
 .gapb{position:absolute;top:3px;bottom:3px;background:var(--gap);color:var(--gapink);border-radius:3px;font-size:11px;padding:2px 4px;overflow:hidden;white-space:nowrap;cursor:pointer;border:1px dashed var(--gapink)}
 .bar{position:absolute;height:20px;border-radius:3px;background:var(--pc);color:#fff;font-size:11.5px;padding:2px 5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:pointer;border:0;min-height:0;line-height:16px}
 .bar.allb{background:color-mix(in srgb,var(--pc) 30%,transparent);color:var(--ink)}
-.bar.bad{outline:2px solid var(--acc);outline-offset:1px;background:repeating-linear-gradient(135deg,var(--pc) 0 6px,var(--acc) 6px 9px)}
+.bar.bad{outline:2px solid var(--acc);outline-offset:1px}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin:8px 0}
 .legend span{display:inline-flex;gap:5px;align-items:center}.lg{width:22px;height:12px;border-radius:2px;display:inline-block}
 /* staff */
@@ -694,7 +694,7 @@ function tlExport(){const d=day(),W=1200,X=m=>Math.round((Math.min(Math.max(m,d.
     if(cr&&S.settings.ignoreCue)body+=ab(X(cr.st),X(cr.en)-X(cr.st),'top:0;bottom:0;background:#f2f2f2');
     if(av.absent)body+=ab(0,W,'top:0;bottom:0;background:#dcdcdc');else{if(av.st>d.st)body+=ab(0,X(av.st),'top:0;bottom:0;background:#dcdcdc');if(av.en<d.en)body+=ab(X(av.en),W-X(av.en),'top:0;bottom:0;background:#dcdcdc')}
     for(const g of gapsBy[p.id]||[])body+=`<div style="position:absolute;left:${X(g.st)}px;width:${X(g.en)-X(g.st)}px;top:2px;bottom:2px;background:#f3e3b5;border:1px dashed #7a5a00;color:#7a5a00;font-size:8pt;overflow:hidden;white-space:nowrap;padding:1px 3px;box-sizing:border-box">공백 ${dur(g.en-g.st)}</div>`;
-    for(const a of items){const bad=flag[a.t.id+'|'+p.id]==='bad';body+=`<div style="position:absolute;left:${X(a.st)}px;width:${Math.max(2,X(a.en)-X(a.st))}px;top:${3+a.lane*22}px;height:19px;background:${bad?'#c8371e':esc(pm[a.t.part]?.color||'#888')};color:#fff;font-size:8.5pt;line-height:19px;padding:0 4px;overflow:hidden;white-space:nowrap;box-sizing:border-box;${bad?'outline:2px solid #7a1a0c;':''}">${esc(a.t.title)}</div>`}
+    for(const a of items){const bad=flag[a.t.id+'|'+p.id]==='bad';body+=`<div style="position:absolute;left:${X(a.st)}px;width:${Math.max(2,X(a.en)-X(a.st))}px;top:${3+a.lane*22}px;height:19px;background:${esc(pm[a.t.part]?.color||'#888')};color:#fff;font-size:8.5pt;line-height:19px;padding:0 4px;overflow:hidden;white-space:nowrap;box-sizing:border-box;${bad?'outline:2px solid #c8371e;outline-offset:1px;':''}">${esc(a.t.title)}</div>`}
     h+=`<tr data-brk="1"><td style="${B}padding:3px 6px"><b>${esc(p.short)}</b><br><span style="font-size:8pt;color:#555">${esc(p.team)} · ${esc(av.label)}${items.length?'':av.absent?'':' · 미배치'}</span></td><td style="${B}padding:0"><div style="position:relative;width:${W}px;height:${H}px;overflow:hidden">${body}</div></td></tr>`}
   h+=`<tr><td colspan="2" style="${B}font-size:9pt;padding:6px">회색: 올 수 없는 시간 · 노랑: 공백 ${+S.settings.gapMin||30}분 이상 · 빨강: 겹침/시간 밖 배치 · 색 막대: 파트별 업무 (${PARTS().map(x=>esc(x.name)).join(', ')})</td></tr>`;
   return{html:h+'</table>'}}
@@ -712,7 +712,7 @@ function renderTimeline(){const d=day(),W=Math.max(1,d.en-d.st),pc=m=>((Math.min
   <label>파트 <select data-tf2="part"><option value="">전체</option>${PARTS().map(p=>`<option value="${esc(p.id)}" ${f.part===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>
   <label>정렬 <select data-tf2="sort"><option value="team" ${f.sort==='team'?'selected':''}>소속순</option><option value="name" ${f.sort==='name'?'selected':''}>이름순</option><option value="start" ${f.sort==='start'?'selected':''}>첫 업무 시간순</option></select></label>
   <label class="ck"><input type="checkbox" data-tf2="issues" ${f.issues?'checked':''}> 문제 있는 사람만</label></div>
-  <div class="legend"><span><i class="lg" style="background:var(--gap);border:1px dashed var(--gapink)"></i>공백 ${+S.settings.gapMin||30}분 이상</span><span><i class="lg off" style="position:static"></i>올 수 없는 시간</span><span><i class="lg" style="background:var(--acc)"></i>겹침·시간 밖</span>${S.settings.ignoreCue?'<span><i class="lg" style="background:color-mix(in srgb,var(--ink) 8%,transparent)"></i>예배 시간(공백 검사 제외)</span>':''}</div>
+  <div class="legend"><span><i class="lg" style="background:var(--gap);border:1px dashed var(--gapink)"></i>공백 ${+S.settings.gapMin||30}분 이상</span><span><i class="lg off" style="position:static"></i>올 수 없는 시간</span><span><i class="lg" style="border:2px solid var(--acc)"></i>겹침·시간 밖(빨간 테두리)</span>${S.settings.ignoreCue?'<span><i class="lg" style="background:color-mix(in srgb,var(--ink) 8%,transparent)"></i>예배 시간(공백 검사 제외)</span>':''}</div>
   <div class="tl"><div class="tlr axis"><div class="who"><b>이름</b><small>참석 <span id="tlCount">${list.length}명</span></small></div><div class="track" style="height:30px">${tk(true)}</div></div>
   ${list.map(p=>{const av=parseAvail(PD(p).avail),items=(asg[p.id]||[]).map(a=>({...a})).sort((a,b)=>a.st-b.st),ends=[];
     for(const it of items){let l=ends.findIndex(e=>e<=it.st);if(l<0){l=ends.length;ends.push(0)}ends[l]=it.en;it.lane=l}
