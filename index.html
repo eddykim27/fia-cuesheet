@@ -141,7 +141,7 @@ table.grid{width:100%;min-width:900px;table-layout:fixed}
 .grid tr.cue td.tc,.grid tr.cue td.cc{background:var(--line2)}
 .grid tr.sep td{border-top:4px double var(--ink)}
 .grid tr.post td.tc{background:var(--line2)}
-.grid td.pc{position:relative;padding:4px 4px 22px}.lanes{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:3px;align-items:start}.lane{min-width:0}.grid td.pc.span{vertical-align:top;background:color-mix(in srgb,var(--ink) 2%,var(--panel))}
+.grid td.pc{position:relative;padding:4px 4px 22px;cursor:copy}.grid td.pc .card{cursor:pointer}.grid td.pc:hover{background-image:linear-gradient(color-mix(in srgb,var(--acc) 5%,transparent),color-mix(in srgb,var(--acc) 5%,transparent))}.lanes{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:3px;align-items:start}.lane{min-width:0}.grid td.pc.span{vertical-align:top;background:color-mix(in srgb,var(--ink) 2%,var(--panel))}
 .grid td.pc .add{position:absolute;right:4px;bottom:3px;min-height:20px;height:20px;padding:0 7px;font-size:13px;line-height:1;border-style:dashed;color:var(--mute);opacity:.55}
 .grid td.pc:hover .add,.grid td.pc .add:focus{opacity:1}
 .card{box-sizing:border-box;border:1px solid var(--line);border-left:4px solid var(--pc);border-radius:5px;padding:5px 7px;margin-bottom:4px;cursor:pointer;background:var(--panel);font-size:13px}
@@ -195,6 +195,7 @@ table.staff{width:100%;min-width:1100px}.staff td:nth-child(1) input{min-width:8
 .fl input,.fl select,.fl textarea{color:var(--ink);width:100%}
 .r3{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px}.r2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .ck{display:flex;gap:6px;align-items:center;font-size:14px;margin:4px 0}.ck input{min-height:auto;width:18px;height:18px}
+.addall{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.addall span{margin-left:auto;display:flex;gap:4px}.addall button{min-height:28px;padding:2px 10px;font-size:12.5px}
 .cands{display:flex;flex-direction:column;gap:3px;margin-top:8px}
 .cand{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:8px;align-items:center;text-align:left;padding:6px 8px;min-height:44px}
 .cand .nm small{display:block;font-size:11.5px;color:var(--mute)}
@@ -532,17 +533,17 @@ function rosterRow(parts){const {asg}=ana(),d=day(),ppl=[...S.staff].sort((a,b)=
     return `<div class="rh">${inn.length}명${out?` <span class="muted">· 불참 ${out}</span>`:''}</div><div class="chips">${inn.map(p=>{const av=parseAvail(PD(p).avail),n=(asg[p.id]||[]).length,t=[av.st>d.st?fmt(av.st)+'~':'',av.en<d.en?'~'+fmt(av.en):''].filter(Boolean).join(' ');
       return `<span class="chip ${n?'':'idle'}" data-person="${esc(p.id)}" title="${esc(p.name)}${t?' '+t:''}${n?` · 업무 ${n}건`:' · 아직 배치 없음'}">${esc(p.short||p.name)}${t?`<small> ${esc(t)}</small>`:''}</span>`}).join('')||'<span class="muted">명단에서 이 파트를 고른 사람이 없어요</span>'}</div>`};
   return `<tr class="roster"><td class="tc">파트 인원<br><small class="muted">점선 = 미배치</small></td>${isCue()?'<td class="cc"></td>':''}${parts.map(pt=>`<td style="--pc:${esc(pt.color)}">${cell(pt)}</td>`).join('')}</tr>`}
-function renderGrid(){if(!PARTS().some(p=>p.id===U.part))U.part='all';const rows=gridRows(),pl=placeTasks(rows),pm=P(),parts=U.part==='all'?PARTS():PARTS().filter(p=>p.id===U.part),c=cueCalc();
+function renderGrid(){if(!PARTS().some(p=>p.id===U.part))U.part='all';const rows=gridRows(),pl=placeTasks(rows),pm=P(),showP=p=>!p.common||TASKS().some(t=>t.part===p.id),parts=(U.part==='all'?PARTS():PARTS().filter(p=>p.id===U.part)).filter(showP),c=cueCalc();
   const cnt=pid=>TASKS().filter(t=>t.part===pid).length;
   V.innerHTML=`<section class="band"><div class="head"><div><h1>스탭 배치</h1><p class="sub">칸의 + 로 업무를 만들고, 업무를 눌러 사람을 넣고 빼요. 붉은 이름은 시간이 겹치거나 올 수 없는 시간에 들어간 사람이에요.</p></div>
   <div class="tools"><button data-act="exp" data-fmt="pdf" data-kind="grid">PDF</button><button data-act="exp" data-fmt="png" data-kind="grid">이미지</button><button data-act="gridExport">스탭 큐시트 복사</button><button class="primary" data-act="review">검토</button></div></div>
-  ${dayChips()}<div class="chipbar"><button class="pchip ${U.part==='all'?'on':''}" data-act="part" data-part="all">전체 파트</button>${PARTS().map(p=>`<button class="pchip ${U.part===p.id?'on':''}" draggable="true" data-dragpart="${esc(p.id)}" data-act="part" data-part="${esc(p.id)}" style="--pc:${esc(p.color)}"><span class="dot"></span>${esc(p.name)} <small>${cnt(p.id)}</small></button>`).join('')}
+  ${dayChips()}<div class="chipbar"><button class="pchip ${U.part==='all'?'on':''}" data-act="part" data-part="all">전체 파트</button>${PARTS().filter(showP).map(p=>`<button class="pchip ${U.part===p.id?'on':''}" draggable="true" data-dragpart="${esc(p.id)}" data-act="part" data-part="${esc(p.id)}" style="--pc:${esc(p.color)}"><span class="dot"></span>${esc(p.name)} <small>${cnt(p.id)}</small></button>`).join('')}
   <label class="ck" style="margin-left:8px"><input type="checkbox" data-act="compact" ${U.compact?'checked':''}> 업무 없는 시간 숨기기</label></div>
   ${PARTS().length?`<div class="scroll"><table class="grid"><thead><tr><th class="tc">TIME</th>${isCue()?'<th class="cc">진행</th>':''}${parts.map(p=>`<th style="--pc:${esc(p.color)}" draggable="true" data-dragpart="${esc(p.id)}" title="끌어서 순서 바꾸기"><span class="grip">⠿</span><span class="dot"></span>${esc(p.name)}</th>`).join('')}</tr></thead><tbody>${rosterRow(parts)}
   ${(()=>{const SP={};for(const p of parts)SP[p.id]=colSpans(rows,pl,p.id);return rows.map((r,ri)=>{const has=parts.some(p=>SP[p.id].cov[ri]!=null);let cc='';
     if(r.kind==='cue'){const g=S.cue.segs[r.gi],x=c[r.gi],no=x.nos.find(v=>v!=null);cc=`${no!=null?`<b>${no}</b>`:''}${esc(g.items[0]?.t||'')}${g.items.length>1?` <i>외 ${g.items.length-1}</i>`:''}<small>${esc((g.perf||'').split('\n')[0])}</small>`}
     if(r.kind==='post')cc='예배 후';
-    return `<tr data-st="${r.st}" data-en="${r.en}" class="${r.kind} ${U.compact&&!has?'hide':''} ${r.kind==='cue'&&r.gi>0&&S.cue.segs[r.gi].sep?'sep':''}"><td class="tc">${fmt(r.st)}~${r.kind==='post'?'':fmt(r.en)}</td>${isCue()?`<td class="cc">${cc}</td>`:''}${parts.map(p=>{const sp=SP[p.id],o=sp.out[ri];if(sp.cov[ri]!=null&&!o)return '';const rs=o&&o.end>ri?` rowspan="${o.end-ri+1}"`:'';
+    return `<tr data-ri="${ri}" data-st="${r.st}" data-en="${r.en}" class="${r.kind} ${U.compact&&!has?'hide':''} ${r.kind==='cue'&&r.gi>0&&S.cue.segs[r.gi].sep?'sep':''}"><td class="tc">${fmt(r.st)}~${r.kind==='post'?'':fmt(r.en)}</td>${isCue()?`<td class="cc">${cc}</td>`:''}${parts.map(p=>{const sp=SP[p.id],o=sp.out[ri];if(sp.cov[ri]!=null&&!o)return '';const rs=o&&o.end>ri?` rowspan="${o.end-ri+1}"`:'';
       return `<td class="pc ${rs?'span':''}" data-row="${ri}" data-part="${esc(p.id)}" data-rs="${o?o.rng.st:r.st}" data-re="${o?o.rng.en:r.en}"${rs}>${o?lanesHTML(o.tasks,o.rng,p.color):''}<button class="add" data-act="taskNew" title="${esc(p.name)} 업무 추가" aria-label="업무 추가">+</button></td>`}).join('')}</tr>`}).join('')})()}
   </tbody></table></div>`:'<div class="empty">설정에서 파트를 먼저 추가해 주세요.</div>'}</section>`;requestAnimationFrame(layoutCards)}
 function lanesHTML(ts,rng,pc){const L=[];for(const t of [...ts].sort((a,b)=>(toMin(a.st)??0)-(toMin(b.st)??0))){const s=toMin(t.st)??0;let l=L.find(x=>x.end<=s);if(!l){l={end:0,ts:[]};L.push(l)}l.ts.push(t);l.end=Math.max(l.end,toMin(t.en)??s)}
@@ -793,6 +794,7 @@ function taskForm(t){return `<div class="dh"><h3>업무</h3><button data-act="cl
   <label class="fl">메모<textarea rows="1" data-tf="note">${esc(t.note)}</textarea></label>
   <div id="tdyn">${taskDyn(t)}</div>
   <div class="mfoot"><button data-act="dupT">업무 복제</button><button class="del" data-act="delT">업무 삭제</button></div>`}
+const t2=()=>U.drawer&&S.tasks.find(x=>x.id===U.drawer.id);
 function candidates(t){const st=toMin(t.st),en=toMin(t.en),{asg,gapsBy}=ana(),pm=P(),q=U.candQ.trim();
   return S.staff.map(p=>{const on=t.ppl.includes(p.id),av=parseAvail(PD(p).avail),inPart=PD(p).parts.includes(t.part)||!!pm[t.part]?.common;let s='ok',why='';
     if(av.absent){s='absent';why='불참'}else if(st!=null&&en!=null&&(st<av.st||en>av.en)){s='time';why='가능 '+av.label}
@@ -804,7 +806,7 @@ function candidates(t){const st=toMin(t.st),en=toMin(t.en),{asg,gapsBy}=ana(),pm
 function taskDyn(t){const {flag}=ana();if(t.all)return `<h4>전원 참여 업무</h4><p class="muted">이 시간에 올 수 있는 모든 사람이 참여하는 것으로 봐요. 개인 배치는 하지 않아요.</p>`;
   const cs=candidates(t);
   return `<h4>배치된 인원 ${t.ppl.length}${+t.need?` / 필요 ${+t.need}`:''}명</h4><div class="chips">${t.ppl.map(pid=>`<span class="chip ${flag[t.id+'|'+pid]||''}" data-person="${esc(pid)}">${esc(sname(pid))}</span>`).join('')||'<span class="muted">아직 없어요</span>'}</div>
-  <h4>인원 넣기 · 빼기 <small class="muted">· 명단에서 이 파트를 고른 사람</small></h4><div class="r2"><input id="candQ" placeholder="이름 검색" value="${esc(U.candQ)}"><label class="ck"><input type="checkbox" data-act="candAll" ${U.candAll?'checked':''}> 다른 파트 사람도 보기</label></div>
+  <h4 class="addall">인원 넣기 · 빼기 <small class="muted">· 명단에서 이 파트를 고른 사람</small><span><button data-act="addPart">파트 인원 한번에 넣기</button>${t.ppl.length?'<button data-act="clrTaskP" class="del">모두 빼기</button>':''}</span></h4><div class="r2"><input id="candQ" placeholder="이름 검색" value="${esc(U.candQ)}"><label class="ck"><input type="checkbox" data-act="candAll" ${U.candAll?'checked':''}> 다른 파트 사람도 보기</label></div>
   <div class="cands" id="cands">${candsHTML(t)}</div>`}
 function candsHTML(t){const {flag}=ana(),cs=candidates(t);return `${cs.map(c=>{const b=c.on?(flag[t.id+'|'+c.p.id]==='bad'?'<span class="tag">문제 있음</span>':'<span class="tag ok">배치됨</span>'):c.s==='ok'?(c.idle?'<span class="tag">미배치</span>':c.fill?'<span class="tag">공백 채움</span>':'가능'):c.s==='busy'?'겹침':c.s==='time'?'시간 밖':'불참';
     return `<button class="cand ${c.on?'on':''} s-${c.s}" data-act="toggleP" data-pid="${esc(c.p.id)}"><span>${c.on?'✓':''}</span><span class="nm"><b>${esc(c.p.short)}</b><small>${esc(c.p.name)} · ${esc(c.p.team)}${c.inPart?'':' · 다른 파트'}${c.load?` · ${dur(c.load)} 배치`:''}</small></span><span class="stx">${b}${c.why&&!c.on?`<small>${esc(c.why)}</small>`:''}</span></button>`}).join('')||'<p class="muted">이 파트 사람이 없어요. ‘다른 파트 사람도 보기’를 켜 보세요.</p>'}`}
@@ -881,7 +883,11 @@ $('#drawer').addEventListener('input',e=>{const el=e.target,d=el.dataset,dw=U.dr
   if(d.pf2){const p=S.staff.find(x=>x.id===dw.id);p[d.pf2]=el.value;changed();clearTimeout(U.rvT);U.rvT=setTimeout(()=>{renderView();renderDrawer()},350)}});
 
 /* ---------- events: click ---------- */
-document.addEventListener('click',e=>{const el=e.target.closest('[data-act],[data-task],[data-person],[data-open]');if(!el)return;
+document.addEventListener('click',e=>{const pc=e.target.closest&&e.target.closest('.grid td.pc');
+  if(pc&&!e.target.closest('.card,[data-act],[data-person],[data-task]')){const y=e.clientY;let ri=+pc.dataset.row;for(const tr of $$('.grid tbody tr[data-ri]',V)){const r=tr.getBoundingClientRect();if(tr.offsetParent&&y>=r.top&&y<r.bottom){ri=+tr.dataset.ri;break}}
+    const rows=gridRows(),r=rows[ri];if(!r)return;const t={id:uid('t'),day:curDay().id,part:pc.dataset.part,st:fmt(r.st),en:fmt(r.kind==='post'?day().en:r.en),title:'',ppl:[],ext:'',note:'',need:0,all:false,multi:false};
+    mutate(()=>S.tasks.push(t));openDrawer('task',t.id);setTimeout(()=>$('#drawer [data-tf="title"]')?.focus());return}
+  const el=e.target.closest('[data-act],[data-task],[data-person],[data-open]');if(!el)return;
   if(e.target.id==='modal'){closeModal();return}
   const act=el.dataset.act;
   if(!act){if(el.dataset.open){const [k,id,dy]=el.dataset.open.split(':');closeModal();if(dy&&dy!==U.day){U.day=dy;U.part='all';renderView()}openDrawer(k==='p'?'person':'task',id);return}
@@ -941,6 +947,10 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-act],[dat
     mutate(()=>S.tasks.push(t));openDrawer('task',t.id);setTimeout(()=>$('#drawer [data-tf="title"]')?.focus());break}
   case 'closeD':closeDrawer();break;
   case 'toggleP':{const pid=el.dataset.pid;mutate(()=>{const i=dt.ppl.indexOf(pid);i<0?dt.ppl.push(pid):dt.ppl.splice(i,1)},false);renderView();renderDrawer();break}
+  case 'addPart':{const cs=candidates(t2()).filter(c=>c.inPart&&!c.on&&!!PD(c.p).parts.includes(dt.part));const ok=cs.filter(c=>c.s==='ok'),skip=cs.length-ok.length;
+    if(!cs.length){toast('더 넣을 파트 인원이 없어요');break}mutate(()=>ok.forEach(c=>dt.ppl.push(c.p.id)),false);renderView();renderDrawer();
+    toast(`${ok.length}명을 넣었어요`+(skip?` · 겹침·시간 밖·불참 ${skip}명은 뺐어요`:''));break}
+  case 'clrTaskP':if(armed(el)){mutate(()=>{dt.ppl=[]},false);renderView();renderDrawer()}break;
   case 'candAll':U.candAll=el.checked;renderDrawer();break;
   case 'dupT':{const c={...JSON.parse(JSON.stringify(dt)),id:uid('t'),ppl:[]};mutate(()=>S.tasks.push(c));openDrawer('task',c.id);toast('사람을 뺀 복사본을 만들었어요');break}
   case 'delT':if(armed(el)){mutate(()=>{S.tasks=S.tasks.filter(x=>x!==dt)});closeDrawer();toast('업무를 지웠어요 (되돌리기 가능)')}break;
