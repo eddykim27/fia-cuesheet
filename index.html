@@ -701,6 +701,7 @@ V.addEventListener('change',e=>{const el=e.target;if(el.dataset.df==='partsText'
 /* ======================= TIMELINE ======================= */
 function tlQ(){const q=U.tl.q||'',st=ST();let n=0;$$('.tl .tlr:not(.axis)',V).forEach(r=>{const p=st[r.querySelector('[data-person]')?.dataset.person];const on=!q||!p||(p.name+p.short).includes(q);r.style.display=on?'':'none';if(on)n++});$$('.tl .tlgrp',V).forEach(g=>{let e=g.nextElementSibling,v=false;while(e&&!e.classList.contains('tlgrp')){if(e.style.display!=='none')v=true;e=e.nextElementSibling}g.style.display=v?'':'none'});const c=$('#tlCount');if(c)c.textContent=n+'명'}
 function tlPK(p,asg){const po=PARTS().map(x=>x.id),mine=(PD(p).parts||[]).filter(id=>po.includes(id));if(mine.length)return po.indexOf(mine[0]);const m={};(asg[p.id]||[]).forEach(a=>m[a.t.part]=(m[a.t.part]||0)+a.en-a.st);const top=Object.keys(m).sort((x,y)=>m[y]-m[x])[0];return top&&po.includes(top)?po.indexOf(top):999}
+function tlItems(p,asg,av){const it=(asg[p.id]||[]).map(a=>({...a}));if(!av.absent)for(const t of TASKS().filter(t=>t.all)){const st=toMin(t.st),en=toMin(t.en);if(st==null||!(en>st))continue;if(en<=av.st||st>=av.en)continue;it.push({t,st,en,all:true})}return it.sort((a,b)=>a.st-b.st)}
 function tlList(all){const {asg,pIssue}=ana(),f={...U.tl,q:all?'':U.tl.q,part:PARTS().some(x=>x.id===U.tl.part)?U.tl.part:''},teams=[...new Set(S.staff.map(p=>p.team).filter(Boolean))];
   const list=S.staff.filter(p=>!parseAvail(PD(p).avail).absent&&(!f.team||p.team===f.team)&&(!f.part||(asg[p.id]||[]).some(a=>a.t.part===f.part))&&(!f.issues||pIssue.has(p.id)||!(asg[p.id]||[]).length&&!parseAvail(PD(p).avail).absent)&&(!f.q||(p.name+p.short).includes(f.q)));
   const first=p=>(asg[p.id]||[]).reduce((m,a)=>Math.min(m,a.st),9999);
@@ -714,7 +715,7 @@ function tlExport(){const d=day(),W=1200,X=m=>Math.round((Math.min(Math.max(m,d.
   let h=`<table style="border-collapse:collapse"><tr><td colspan="2" style="${B}font-size:14pt;font-weight:bold;text-align:center;height:34px">${esc(evLabel(S))}${S.days.length>1?' · '+esc(dlab(curDay())):''} · 사람별 타임라인</td></tr>
   <tr><td style="${B}width:150px;background:#d9d9d9;font-weight:bold;padding:4px 6px">이름</td><td style="${B}background:#d9d9d9;padding:0"><div style="position:relative;width:${W}px;height:24px">${lines('#888')}${ticks.map(m=>`<span style="position:absolute;left:${X(m)+3}px;top:4px;font-size:9pt">${fmt(m)}</span>`).join('')}</div></td></tr>`;
   let lastG=null;for(const p of list){if(U.tl.sort==='part'){const gk=tlPK(p,asg);if(gk!==lastG){lastG=gk;const gp=gk<999?PARTS()[gk]:null;h+=`<tr data-brk="1"><td colspan="2" style="${B}padding:4px 8px;font-weight:bold;background:#f2f2f2;border-left:5px solid ${esc(gp?.color||'#999')}">${esc(gp?.name||'파트 없음')}</td></tr>`}}
-    const av=parseAvail(PD(p).avail),items=(asg[p.id]||[]).map(a=>({...a})).sort((a,b)=>a.st-b.st),ends=[];
+    const av=parseAvail(PD(p).avail),items=tlItems(p,asg,av),ends=[];
     for(const it of items){let l=ends.findIndex(e=>e<=it.st);if(l<0){l=ends.length;ends.push(0)}ends[l]=it.en;it.lane=l}
     const H=Math.max(1,ends.length)*22+6;let body=lines('#e6e6e6');
     if(cr&&S.settings.ignoreCue)body+=ab(X(cr.st),X(cr.en)-X(cr.st),'top:0;bottom:0;background:#f2f2f2');
@@ -740,14 +741,13 @@ function renderTimeline(){const d=day(),W=Math.max(1,d.en-d.st),pc=m=>((Math.min
   <label class="ck"><input type="checkbox" data-tf2="issues" ${f.issues?'checked':''}> 문제 있는 사람만</label></div>
   <div class="legend"><span><i class="lg" style="background:var(--gap);border:1px dashed var(--gapink)"></i>공백 ${+S.settings.gapMin||30}분 이상</span><span><i class="lg off" style="position:static"></i>올 수 없는 시간</span>${S.settings.ignoreCue?'<span><i class="lg" style="background:color-mix(in srgb,var(--ink) 8%,transparent)"></i>예배 시간(공백 검사 제외)</span>':''}</div>
   <div class="tl"><div class="tlr axis"><div class="who"><b>이름</b><small>참석 <span id="tlCount">${list.length}명</span></small></div><div class="track" style="height:30px">${tk(true)}</div></div>
-  ${list.map((p,ix)=>{const gk=f.sort==='part'?tlPK(p,asg):null,gp=gk!=null&&gk<999?PARTS()[gk]:null,ghd=f.sort==='part'&&(ix===0||tlPK(list[ix-1],asg)!==gk)?`<div class="tlgrp" style="--pc:${esc(gp?.color||'#999')}">${esc(gp?.name||'파트 없음')}</div>`:'';const av=parseAvail(PD(p).avail),items=(asg[p.id]||[]).map(a=>({...a})).sort((a,b)=>a.st-b.st),ends=[];
+  ${list.map((p,ix)=>{const gk=f.sort==='part'?tlPK(p,asg):null,gp=gk!=null&&gk<999?PARTS()[gk]:null,ghd=f.sort==='part'&&(ix===0||tlPK(list[ix-1],asg)!==gk)?`<div class="tlgrp" style="--pc:${esc(gp?.color||'#999')}">${esc(gp?.name||'파트 없음')}</div>`:'';const av=parseAvail(PD(p).avail),items=tlItems(p,asg,av),ends=[];
     for(const it of items){let l=ends.findIndex(e=>e<=it.st);if(l<0){l=ends.length;ends.push(0)}ends[l]=it.en;it.lane=l}
     const H=Math.max(1,ends.length)*24+8;let off='';
     if(av.absent)off=`<div class="off" style="left:0;width:100%"></div>`;else{if(av.st>d.st)off+=`<div class="off" style="left:0;width:${pw(d.st,av.st)}"></div>`;if(av.en<d.en)off+=`<div class="off" style="left:${pc(av.en)};width:${pw(av.en,d.en)}"></div>`}
     const nT=items.length,hrs=items.reduce((s,a)=>s+a.en-a.st,0);
     return ghd+`<div class="tlr"><button class="who ${pIssue.has(p.id)||(!nT&&!av.absent)?'hasissue':''}" data-person="${esc(p.id)}"><b>${esc(p.short)}</b><small>${esc(p.team)} · ${esc(av.label)}${nT?` · ${nT}건 ${dur(hrs)}`:av.absent?'':' · 미배치'}</small></button>
     <div class="track" style="height:${H}px">${tk(false)}${cr&&S.settings.ignoreCue?`<div class="band-cue" style="left:${pc(cr.st)};width:${pw(cr.st,cr.en)}"></div>`:''}${off}
-    ${av.absent?'':allT.map(t=>`<button class="bar allb" data-task="${esc(t.id)}" style="--pc:${esc(pm[t.part]?.color||'#888')};left:${pc(toMin(t.st))};width:${pw(toMin(t.st),toMin(t.en))};top:${H-12}px;height:8px;padding:0" title="${esc(t.title)} (전원)"></button>`).join('')}
     ${(gapsBy[p.id]||[]).map(g=>`<div class="gapb" data-person="${esc(p.id)}" style="left:${pc(g.st)};width:${pw(g.st,g.en)}" title="공백 ${fmt(g.st)}~${fmt(g.en)}">공백 ${dur(g.en-g.st)}</div>`).join('')}
     ${items.map(a=>`<button class="bar" data-task="${esc(a.t.id)}" style="--pc:${esc(pm[a.t.part]?.color||'#888')};left:${pc(a.st)};width:${pw(a.st,a.en)};top:${4+a.lane*24}px" title="${esc(a.t.title)} ${esc(a.t.st)}~${esc(a.t.en)}">${esc(a.t.title)}</button>`).join('')}
     </div></div>`}).join('')||'<div class="empty">조건에 맞는 사람이 없어요.</div>'}</div></section>`;tlQ()}
