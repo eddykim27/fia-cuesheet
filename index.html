@@ -565,17 +565,18 @@ function layoutCards(){const tds=$$('.grid td.pc',V).filter(td=>td.querySelector
   for(let pass=0;pass<3;pass++)for(const [ct,td,pad] of conts){const top0=ct.getBoundingClientRect().top+pad;for(const c of [...ct.children].filter(x=>x.classList.contains('card'))){const y=yOf(+c.dataset.s);if(y==null)continue;const add=(y-top0)-(c.getBoundingClientRect().top-top0);if(add>1)c.style.marginTop=((parseFloat(c.style.marginTop)||0)+add)+'px'}}
   for(const [ct,td] of conts){const cs=[...ct.children].filter(x=>x.classList.contains('card')),bot=td.getBoundingClientRect().bottom-24;cs.forEach((c,i)=>{const r=c.getBoundingClientRect(),nx=cs[i+1]?cs[i+1].getBoundingClientRect().top-4:bot;let ye=yOf(+c.dataset.e);if(ye==null||ye>bot)ye=bot;ye=Math.min(ye-3,nx);if(ye-r.top>r.height+2)c.style.minHeight=(ye-r.top)+'px'})}}
 addEventListener('resize',()=>{if(U.view==='grid'&&S)layoutCards()});
-function taskHTML(t){const names=t.all?'전원':t.ppl.map(sname).join(', ');return `<b>${esc(t.title||'')}</b><br>(${esc(t.st)}~${esc(t.en)})${names?'<br>'+esc(names):''}${t.ext?'<br>'+br(t.ext):''}`}
+function taskHTML(t,file){if(file){const n=t.all?['전원']:t.ppl.map(sname),ch=[];for(let i=0;i<n.length;i+=5)ch.push(n.slice(i,i+5).join(', '));return `<b style="color:#1f5bc4">${esc(t.title||'')}</b><br>(${esc(t.st)}~${esc(t.en)})${ch.length?'<br>'+ch.map(x=>`<span style="white-space:nowrap">${esc(x)}</span>`).join('<br>'):''}${t.ext?'<br>'+br(t.ext):''}`}
+  const names=t.all?'전원':t.ppl.map(sname).join(', ');return `<b>${esc(t.title||'')}</b><br>(${esc(t.st)}~${esc(t.en)})${names?'<br>'+esc(names):''}${t.ext?'<br>'+br(t.ext):''}`}
 function taskText(t,r){return [t.title||'',`(${t.st}~${t.en})`,t.all?'전원':t.ppl.map(sname).join(', '),t.ext].filter(Boolean).join('\n')}
 function taskTextOld(t,r){const same=toMin(t.st)===r.st&&toMin(t.en)===r.en;return [(t.title||'')+(same?'':` (${t.st}~${t.en})`),t.all?'전원':t.ppl.map(sname).join(', '),t.ext].filter(Boolean).join('\n')}
-function gridExport(withCue){withCue=withCue&&isCue();const rows=gridRows(),pl=placeTasks(rows),c=cueCalc(),parts=U.part==='all'?PARTS():PARTS().filter(p=>p.id===U.part);
-  const B='border:1px solid #000;padding:4px 6px;vertical-align:middle;text-align:center;font-family:NanumBarunGothic,Arial,sans-serif;font-size:10pt;white-space:pre-wrap;';
+function gridExport(withCue,file){withCue=withCue&&isCue();const rows=gridRows(),pl=placeTasks(rows),c=cueCalc(),parts=(U.part==='all'?PARTS():PARTS().filter(p=>p.id===U.part)).filter(p=>!p.common||TASKS().some(t=>t.part===p.id));
+  const B='border:1px solid #000;padding:4px 6px;vertical-align:middle;text-align:center;font-family:NanumBarunGothic,Arial,sans-serif;font-size:${file?11:10}pt;white-space:pre-wrap;';
   const cols=(withCue?7:1)+parts.length;const H=[...(withCue?['No','TIME','R.TIME','내용','출연','음향','비고']:['TIME']),...parts.map(p=>p.name)];
-  let h=`<table style="border-collapse:collapse"><tr><td colspan="${cols}" style="${B}font-size:14pt;font-weight:bold;height:34px">${esc(S.event.title)}${S.days.length>1?' '+esc(dlab(curDay())):''} 스탭 큐시트</td></tr><tr>${H.map((x,i)=>`<td style="${B}background:#d9d9d9;font-weight:bold;${i>=(withCue?7:1)?'min-width:180px':''}">${esc(x)}</td>`).join('')}</tr>`;
+  let h=`<table style="border-collapse:collapse"><tr><td colspan="${cols}" style="${B}font-size:14pt;font-weight:bold;height:34px">${esc(S.event.title)}${S.days.length>1?' '+esc(dlab(curDay())):''} 스탭 큐시트</td></tr><tr>${H.map((x,i)=>`<td style="${B}background:#d9d9d9;font-weight:bold;${file?'font-size:12pt;':''}${i>=(withCue?7:1)?(file?'width:200px;min-width:200px':'min-width:180px'):''}">${esc(x)}</td>`).join('')}</tr>`;
   const tsv=[S.event.title+' 스탭 큐시트',H.join('\t')];
   const SP={};for(const p of parts)SP[p.id]=colSpans(rows,pl,p.id);const trc=rows.map(r=>withCue&&r.kind==='cue'?S.cue.segs[r.gi].items.length:1);
   const pcells=ri=>parts.map(p=>{const sp=SP[p.id],o=sp.out[ri];if(sp.cov[ri]!=null&&!o)return null;let n=1;if(o)n=trc.slice(ri,o.end+1).reduce((a,b)=>a+b,0);else n=trc[ri];
-    return{txt:o?o.tasks.map(t=>taskText(t,o.rng)).join('\n\n'):'',html:o?o.tasks.map(taskHTML).join('<br><br>'):'',rs:n>1?` rowspan="${n}"`:''}});
+    return{txt:o?o.tasks.map(t=>taskText(t,o.rng)).join('\n\n'):'',html:o?o.tasks.map(t=>taskHTML(t,file)).join('<br><br>'):'',rs:n>1?` rowspan="${n}"`:''}});
   rows.forEach((r,ri)=>{const pc=pcells(ri),cellsH=pc.filter(Boolean).map(c=>`<td style="${B}text-align:center"${c.rs}>${c.html}</td>`).join(''),cells=pc.map(c=>c?c.txt:'');const time=r.kind==='post'?'예배 후':fmt(r.st)+'~'+fmt(r.en);
     if(withCue&&r.kind==='cue'){const g=S.cue.segs[r.gi],x=c[r.gi],n=g.items.length,rs=n>1?` rowspan="${n}"`:'',td=(k,base,extra,attr,body)=>`<td style="${base}${extra}${fmtStyle(k)}"${attr}>${body}</td>`;
       g.items.forEach((it,ii)=>{h+=(ii?'<tr>':'<tr data-brk="1">')+cueRowHTML(g,r.gi,x,ii,td,B)+(ii===0?cellsH:'')+'</tr>';
@@ -640,7 +641,7 @@ async function exportFile(kind,fmtx){const H2C='https://cdnjs.cloudflare.com/aja
   toast(fmtx==='pdf'?'PDF 만드는 중…':'이미지 만드는 중…');
   const load=src=>new Promise((res,rej)=>{if(document.querySelector(`script[data-src="${src}"]`)&&(src===H2C?window.html2canvas:window.jspdf))return res();const sc=document.createElement('script');sc.src=src;sc.dataset.src=src;sc.onload=res;sc.onerror=()=>rej(new Error('lib'));document.head.appendChild(sc)});
   try{await load(H2C);if(fmtx==='pdf')await load(JP)}catch(e){return toast('내보내기 도구를 불러오지 못했어요. 인터넷 연결을 확인해 주세요')}
-  const x=kind==='cue'?cueExport():kind==='tl'?tlExport():gridExport(true),box=document.createElement('div');
+  const x=kind==='cue'?cueExport():kind==='tl'?tlExport():gridExport(true,true),box=document.createElement('div');
   box.style.cssText='position:absolute;left:-40000px;top:0;background:#fff;color:#000;padding:20px;display:inline-block;font-family:NanumBarunGothic,Arial,sans-serif';box.innerHTML=x.html;document.body.appendChild(box);
   try{if(document.fonts){await Promise.all([document.fonts.load('400 12px NanumBarunGothic','가A'),document.fonts.load('700 12px NanumBarunGothic','가A')]);await document.fonts.ready}}catch(e){}
   const sc=2,b0=box.getBoundingClientRect().top,rows=[...box.querySelector('table').rows];
