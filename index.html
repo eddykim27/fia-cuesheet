@@ -521,19 +521,25 @@ function gridRows(){const d=day(),c=cueCalc(),cr=crDay(),slot=Math.max(5,+S.sett
   if(cr){c.forEach((x,gi)=>rows.push({st:x.st,en:x.en,kind:'cue',gi}));if(cr.en<d.en)rows.push({st:cr.en,en:d.en,kind:'post'})}
   return rows}
 function rowFor(rows,m){let k=0;for(let i=0;i<rows.length;i++)if(rows[i].st<=m)k=i;return k}
-function colSpans(rows,pl,pid){const out={},cov={};const endRow=t=>{const en=toMin(t.en)??0;let k=rowFor(rows,toMin(t.st)??0);while(k+1<rows.length&&rows[k+1].st<en)k++;return k};
+function colSpans(rows,pl,pid){const out={},cov={};const endRow=t=>{const en=toMin(t.en)??0;let k=rowFor(rows,toMin(t.st)??0);while(k+1<rows.length&&rows[k+1].st<en)k++;return t._b!=null?Math.min(k,t._b):k};
   for(let ri=0;ri<rows.length;ri++){if(cov[ri]!=null)continue;const ts=pl[ri+'|'+pid];if(!ts)continue;let end=Math.max(...ts.map(endRow));const all=[...ts];
     for(let k=ri+1;k<=end;k++){const more=pl[k+'|'+pid];if(more){all.push(...more);end=Math.max(end,...more.map(endRow))}}
     out[ri]={end,tasks:all,rng:{st:rows[ri].st,en:rows[end].en}};for(let k=ri;k<=end;k++)cov[k]=ri}
   return{out,cov}}
 function gqIds(){const q=(U.gq||'').trim();if(!q)return null;return new Set(S.staff.filter(p=>((p.name||'')+' '+(p.short||'')).includes(q)).map(p=>p.id))}
 function gqHit(t,ids){return !ids||t.all||t.ppl.some(id=>ids.has(id))}
-function allBands(rows,pl,parts){const ids=new Set(parts.map(p=>p.id)),pa={};for(const k in pl)for(const t of pl[k])if(t.all&&ids.has(t.part)){const ri=k.split('|')[0];(pa[ri+'|__all']=pa[ri+'|__all']||[]).push(t)}
-  const sp=colSpans(rows,pa,'__all'),rr=t=>{const a=rowFor(rows,toMin(t.st)??0),en=toMin(t.en)??0;let b=a;while(b+1<rows.length&&rows[b+1].st<en)b++;return[a,b]},bands={},cov={},used=new Set();
-  for(const ri in sp.out){const o=sp.out[ri],a=+ri;if(parts.length<2)continue;if(TASKS().some(t=>!t.all&&ids.has(t.part)&&(()=>{const[x,y]=rr(t);return x<=o.end&&y>=a})()))continue;bands[a]=o;for(let k=a;k<=o.end;k++)cov[k]=a;o.tasks.forEach(t=>used.add(t.id))}
-  if(used.size)for(const k in pl){pl[k]=pl[k].filter(t=>!used.has(t.id));if(!pl[k].length)delete pl[k]}return{bands,cov}}
+function allBands(rows,pl,parts){const ids=new Set(parts.map(p=>p.id)),pa={},bands={},cov={};if(parts.length<2)return{bands,cov};
+  for(const k in pl)for(const t of pl[k])if(t.all&&ids.has(t.part)){const ri=k.split('|')[0];(pa[ri+'|__all']=pa[ri+'|__all']||[]).push(t)}
+  const sp=colSpans(rows,pa,'__all');for(const ri in sp.out){const o=sp.out[ri],a=+ri;o.tasks=[...o.tasks];bands[a]=o;for(let k=a;k<=o.end;k++)cov[k]=a}
+  if(!Object.keys(bands).length)return{bands,cov};
+  const rr=t=>{const a=rowFor(rows,toMin(t.st)??0),en=toMin(t.en)??0;let b=a;while(b+1<rows.length&&rows[b+1].st<en)b++;return[a,b]},npl={},put=(ri,t)=>{const k=ri+'|'+t.part;(npl[k]=npl[k]||[]).push(t)};
+  for(const k in pl)for(const t of pl[k]){if(t.all&&ids.has(t.part))continue;const[a,b]=rr(t);
+    if(cov[a]!=null&&b<=bands[cov[a]].end){bands[cov[a]].tasks.push(t);continue}
+    let hit=false;for(let x=a;x<=b;x++)if(cov[x]!=null)hit=true;if(!hit){put(+k.split('|')[0],t);continue}
+    let x=a;while(x<=b){if(cov[x]!=null){x=bands[cov[x]].end+1;continue}let y=x;while(y+1<=b&&cov[y+1]==null)y++;put(x,y<b?{...t,_b:y}:t);x=y+1}}
+  for(const k in pl)delete pl[k];Object.assign(pl,npl);return{bands,cov}}
 function placeTasks(rows,flt){const pl={};for(const t of [...TASKS()].filter(t=>!flt||flt(t)).sort((a,b)=>(toMin(a.st)??0)-(toMin(b.st)??0)||(toMin(a.en)??0)-(toMin(b.en)??0))){const k=rowFor(rows,toMin(t.st)??0)+'|'+t.part;(pl[k]=pl[k]||[]).push(t)}return pl}
-function cardHTML(t,r,pc){const {flag}=ana(),need=+t.need||0,short=!t.all&&need&&t.ppl.length<need;
+function cardHTML(t,r,pc){pc=pc||P()[t.part]?.color||'#888';const {flag}=ana(),need=+t.need||0,short=!t.all&&need&&t.ppl.length<need;
   const same=toMin(t.st)===r.st&&toMin(t.en)===r.en;
   return `<div class="card ${short?'short':''}" data-s="${toMin(t.st)??0}" data-e="${toMin(t.en)??0}" data-task="${esc(t.id)}" style="--pc:${esc(pc)}" tabindex="0"><div class="ch"><span class="tt">${esc(t.title||'(제목 없음)')}</span><span class="tm">${esc(t.st)}~${esc(t.en)}</span>${need?`<span class="need">${t.ppl.length}/${need}</span>`:''}</div>
   <div class="chips">${t.all?'<span class="chip all">전원</span>':''}${t.multi?'<span class="chip all">겸직</span>':''}${t.ppl.map(pid=>`<span class="chip ${flag[t.id+'|'+pid]||''}" data-person="${esc(pid)}">${esc(sname(pid))}</span>`).join('')}</div>
@@ -556,7 +562,7 @@ function gridTable(parts){if(!PARTS().length)return '<div class="empty">설정�
   ${(()=>{const AB=allBands(rows,pl,parts),SP={};for(const p of parts)SP[p.id]=colSpans(rows,pl,p.id);return rows.map((r,ri)=>{const has=AB.cov[ri]!=null||parts.some(p=>SP[p.id].cov[ri]!=null);let cc='';
     if(r.kind==='cue'){const g=S.cue.segs[r.gi],x=c[r.gi],no=x.nos.find(v=>v!=null);cc=`${no!=null?`<b>${no}</b>`:''}${esc(g.items[0]?.t||'')}${g.items.length>1?` <i>외 ${g.items.length-1}</i>`:''}<small>${esc((g.perf||'').split('\n')[0])}</small>`}
     if(r.kind==='post')cc='예배 후';
-    return `<tr data-ri="${ri}" data-st="${r.st}" data-en="${r.en}" class="${r.kind} ${hideE&&!has?'hide':''} ${r.kind==='cue'&&r.gi>0&&S.cue.segs[r.gi].sep?'sep':''}"><td class="tc">${fmt(r.st)}~${r.kind==='post'?'':fmt(r.en)}</td>${isCue()?`<td class="cc">${cc}</td>`:''}${AB.cov[ri]!=null?(AB.bands[ri]?(()=>{const o=AB.bands[ri],pc=P()[o.tasks[0].part]?.color||'#888';return `<td class="pc band" colspan="${parts.length}" data-row="${ri}" data-part="${esc(o.tasks[0].part)}" data-rs="${o.rng.st}" data-re="${o.rng.en}"${o.end>ri?` rowspan="${o.end-ri+1}"`:''}>${lanesHTML(o.tasks,o.rng,pc)}</td>`})():''):parts.map(p=>{const sp=SP[p.id],o=sp.out[ri];if(sp.cov[ri]!=null&&!o)return '';const rs=o&&o.end>ri?` rowspan="${o.end-ri+1}"`:'';
+    return `<tr data-ri="${ri}" data-st="${r.st}" data-en="${r.en}" class="${r.kind} ${hideE&&!has?'hide':''} ${r.kind==='cue'&&r.gi>0&&S.cue.segs[r.gi].sep?'sep':''}"><td class="tc">${fmt(r.st)}~${r.kind==='post'?'':fmt(r.en)}</td>${isCue()?`<td class="cc">${cc}</td>`:''}${AB.cov[ri]!=null?(AB.bands[ri]?(()=>{const o=AB.bands[ri],pc=null;return `<td class="pc band" colspan="${parts.length}" data-row="${ri}" data-part="${esc(o.tasks[0].part)}" data-rs="${o.rng.st}" data-re="${o.rng.en}"${o.end>ri?` rowspan="${o.end-ri+1}"`:''}>${lanesHTML(o.tasks,o.rng,pc)}</td>`})():''):parts.map(p=>{const sp=SP[p.id],o=sp.out[ri];if(sp.cov[ri]!=null&&!o)return '';const rs=o&&o.end>ri?` rowspan="${o.end-ri+1}"`:'';
       return `<td class="pc ${rs?'span':''}" data-row="${ri}" data-part="${esc(p.id)}" data-rs="${o?o.rng.st:r.st}" data-re="${o?o.rng.en:r.en}"${rs}>${o?lanesHTML(o.tasks,o.rng,p.color):''}<button class="add" data-act="taskNew" title="${esc(p.name)} 업무 추가" aria-label="업무 추가">+</button></td>`}).join('')}</tr>`}).join('')})()}
   </tbody></table></div>`}
 function gqInfo(){const el=$('#gqInfo');if(!el)return;const ids=gqIds();el.textContent=ids?(ids.size?` ${TASKS().filter(t=>!t.all&&t.ppl.some(id=>ids.has(id))).length}건`:' 없는 이름'):'';const x=$('.gq .x',V);if(x)x.hidden=!U.gq;$$('.grid .card .chip[data-person]',V).forEach(c=>c.classList.toggle('hl',!!ids&&ids.has(c.dataset.person)))}
