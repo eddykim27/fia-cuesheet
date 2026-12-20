@@ -704,9 +704,12 @@ const partChips=d=>d.parts.map(p=>`<span class="chip" style="cursor:default"><sp
 function syncParts(d){const names=[...new Set(String(d.partsText||'').split(/[,，\n]/).map(x=>x.trim()).filter(Boolean))].filter(n=>n!=='공통');
   const com=d.parts.find(x=>x.common)||commonPart(),old=d.parts.filter(x=>!x.common),used=new Set(old.map(x=>x.color));
   const next=names.map(n=>old.find(x=>x.name===n)||(()=>{const c=PALETTE.find(c=>!used.has(c))||PALETTE[used.size%PALETTE.length];used.add(c);return{id:uid('p'),name:n,color:c}})());
-  const gone=old.filter(x=>!names.includes(x.name)),keep=gone.filter(x=>S.tasks.some(t=>t.day===d.id&&t.part===x.id)),drop=new Set(gone.filter(x=>!keep.includes(x)).map(x=>x.id));
-  d.parts=[com,...next,...keep];S.staff.forEach(p=>{const v=(p.days||{})[d.id];if(v)v.parts=v.parts.filter(x=>!drop.has(x))});
-  if(keep.length){d.partsText=[...names,...keep.map(x=>x.name)].join(', ');toast(`‘${keep.map(x=>x.name).join(', ')}’ 파트는 배치된 업무가 있어 남겨 뒀어요. 업무를 지우거나 다른 파트로 옮긴 뒤 다시 빼 주세요`)}}
+  const gone=old.filter(x=>!names.includes(x.name)),drop=new Set(gone.map(x=>x.id));
+  d.parts=[com,...next];S.staff.forEach(p=>{const v=(p.days||{})[d.id];if(v)v.parts=v.parts.filter(x=>!drop.has(x))});
+  if(gone.length){const n=S.tasks.filter(t=>t.day===d.id&&drop.has(t.part)).length;S.tasks=S.tasks.filter(t=>!(t.day===d.id&&drop.has(t.part)));toast(`‘${gone.map(x=>x.name).join(', ')}’ 파트를 뺐어요${n?` · 그 파트 업무 ${n}개도 함께 지웠어요`:''} (되돌리기 가능)`)}}
+const PREVT=new Map();
+function retime(dd,key,ov,nv){if(!ov||!nv||ov===nv)return 0;let n=0;const nm=x=>x?fmt(toMin(x)):'';for(const p of S.staff){const v=(p.days||{})[dd.id];if(!v)continue;const m=/^(\d{1,2}:\d{2})?\s*[~\-–]\s*(\d{1,2}:\d{2})?$/.exec(String(v.avail||'').trim());if(!m)continue;let a=m[1]||'',b=m[2]||'';
+  if(key==='st'&&nm(a)===nm(ov)){a=nv;n++}else if(key==='en'&&nm(b)===nm(ov)){b=nv;n++}else continue;v.avail=(nm(a)===nm(dd.st)||!a)&&(nm(b)===nm(dd.en)||!b)?'O':`${a}~${b}`}return n}
 function renderInfo(){const ev=S.event;
   V.innerHTML=`<section class="band"><div class="head"><div><h1>집회 셋팅 정보</h1><p class="sub">셋팅·리허설·집회 일자마다 날짜와 시간, 그날 필요한 파트를 적어요. 파트는 쉼표(,)로 구분하면 하나씩 만들어지고, 스탭 명단과 스탭 배치에 바로 적용돼요.</p></div><div class="tools"><button class="primary" data-act="dayAdd">+ 준비 일자 추가</button></div></div>
   <div class="panel" style="margin-bottom:14px"><div class="r2"><label class="fl">행사 이름<input data-evf="title" value="${esc(ev.title)}"></label><label class="fl">집회 날짜<input type="date" data-evf="date" value="${esc(ev.date)}"></label></div></div>
@@ -718,7 +721,7 @@ function renderInfo(){const ev=S.event;
     <div class="chips" data-pv>${partChips(d)}</div><p class="muted">업무 ${n}개 · ‘공통’ 파트(OT, 뒷정리처럼 다 같이 하는 일)는 자동으로 들어가요.</p></div>`}).join('')}</div></section>`;
   $$('textarea',V).forEach(autosize)}
 V.addEventListener('change',e=>{if(e.target.id==='fBgPick'){const v=e.target.value;applyFmt(f=>{f.bg=v});return}});
-V.addEventListener('change',e=>{const el=e.target;if(el.dataset.df==='partsText'){const box=el.closest('[data-dayid]'),dd=S.days.find(x=>x.id===box.dataset.dayid);pushUndo();dd.partsText=el.value;syncParts(dd);changed();el.value=dd.partsText;box.querySelector('[data-pv]').innerHTML=partChips(dd)}});
+V.addEventListener('change',e=>{const el=e.target;if(el.dataset.df==='st'||el.dataset.df==='en'){const dd=S.days.find(x=>x.id===el.closest('[data-dayid]')?.dataset.dayid),k=dd&&dd.id+el.dataset.df;if(dd&&PREVT.has(k)){const n=retime(dd,el.dataset.df,PREVT.get(k),dd[el.dataset.df]);PREVT.delete(k);if(n){changed();toast(`스탭 명단 ${n}명의 ${el.dataset.df==='st'?'오는':'가는'} 시간도 ${dd[el.dataset.df]}로 맞췄어요`)}}}if(el.dataset.df==='partsText'){const box=el.closest('[data-dayid]'),dd=S.days.find(x=>x.id===box.dataset.dayid);pushUndo();dd.partsText=el.value;syncParts(dd);changed();el.value=dd.partsText;box.querySelector('[data-pv]').innerHTML=partChips(dd)}});
 
 /* ======================= TIMELINE ======================= */
 function tlQ(){const q=U.tl.q||'',st=ST();let n=0;$$('.tl .tlr:not(.axis)',V).forEach(r=>{const p=st[r.querySelector('[data-person]')?.dataset.person];const on=!q||!p||(p.name+p.short).includes(q);r.style.display=on?'':'none';if(on)n++});$$('.tl .tlgrp',V).forEach(g=>{let e=g.nextElementSibling,v=false;while(e&&!e.classList.contains('tlgrp')){if(e.style.display!=='none')v=true;e=e.nextElementSibling}g.style.display=v?'':'none'});const c=$('#tlCount');if(c)c.textContent=n+'명'}
@@ -925,7 +928,7 @@ V.addEventListener('input',e=>{const el=e.target,d=el.dataset;
   if(d.cf){S.cue[d.cf]=d.cf==='startNo'?(+el.value||0):el.value;changed();refreshCue();return}
   if(d.sf){const p=S.staff.find(x=>x.id===el.closest('tr').dataset.p);if(d.sf==='avail'){const dy=el.closest('td').dataset.day;withDay(dy,()=>{PD(p).avail=el.value;const av=parseAvail(el.value),b=el.parentElement.querySelector('.avb');b.className='avb '+av.kind;b.textContent=av.label})}else p[d.sf]=el.value;changed();return}
   if(d.evf){S.event[d.evf]=el.value;changed();const h=d.evf==='title'?$('#evTitle'):$('#evDate');h.value=el.value;return}
-  if(d.df){const dd=S.days.find(x=>x.id===el.closest('[data-dayid]').dataset.dayid);if(d.df==='cue'){const on=el.checked;S.days.forEach(x=>x.cue=on&&x===dd);changed();$$('[data-df=cue]',V).forEach(c=>{c.checked=c.closest('[data-dayid]').dataset.dayid===dd.id&&on});return}else dd[d.df]=el.value;changed();
+  if(d.df){const dd=S.days.find(x=>x.id===el.closest('[data-dayid]').dataset.dayid);if(d.df==='cue'){const on=el.checked;S.days.forEach(x=>x.cue=on&&x===dd);changed();$$('[data-df=cue]',V).forEach(c=>{c.checked=c.closest('[data-dayid]').dataset.dayid===dd.id&&on});return}else{if((d.df==='st'||d.df==='en')&&!PREVT.has(dd.id+d.df))PREVT.set(dd.id+d.df,dd[d.df]);dd[d.df]=el.value}changed();
     const lab=el.closest('[data-dayid]').querySelector('.dlabel');if(lab)lab.textContent=dlab(dd,false);return}
   if(d.tf2){U.tl[d.tf2]=el.type==='checkbox'?el.checked:el.value;if(d.tf2==='q'){tlQ();return}renderTimeline();return}
   if(el.id==='rq'){U.rq=el.value;rosterModal(U.rpart,true);return}
