@@ -178,6 +178,7 @@ table.staff tbody{counter-reset:sn}table.staff tbody tr{counter-increment:sn}tab
 .tabs2{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}.tabs2 button{border-radius:999px;padding:6px 14px;border:1.5px solid var(--tc);color:var(--tc);background:transparent;font-weight:600}.tabs2 button.on{background:var(--tc);color:#fff}
 .tband{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}.tband .tb{flex:1 1 110px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--paper,#fff);display:flex;flex-direction:column;gap:1px}.tband .tbn{font-size:12px;font-weight:600}.tband .tbn small{font-weight:400;color:var(--mut,#777)}.tband b{font-size:18px}.tband .tbt{font-size:11px}.tband .tbt i{font-style:normal;margin-right:4px}
 .asl.bt b{color:#8a3fa0}
+.pparts{margin-top:6px;gap:6px}.pp{border-radius:999px;padding:4px 10px;min-height:0;font-size:13px;border:1px dashed var(--line);background:transparent;color:var(--mut,#777)}.pp.on{border:1.5px solid var(--pc);background:color-mix(in srgb,var(--pc) 16%,#fff);color:var(--ink);font-weight:600}.pp.on b{margin-left:4px;color:var(--acc)}
 .tlgrp{padding:6px 8px 3px;font-size:12px;font-weight:700;color:var(--ink);border-left:4px solid var(--pc);background:color-mix(in srgb,var(--pc) 12%,transparent);margin-top:6px}
 .bar.bad{outline:2px solid var(--acc);outline-offset:1px}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin:8px 0}
@@ -878,6 +879,7 @@ function candsHTML(t){const {flag}=ana(),cs=candidates(t);return `${cs.map(c=>{c
 function personForm(p){const av=parseAvail(PD(p).avail);return `<div class="dh"><h3>${esc(p.short)} <small class="muted">${esc(p.name)} · ${esc(p.team)}</small></h3><button data-act="closeD">닫기</button></div>
   ${S.days.length>1?`<div class="chipbar">${sortedDays().map(d=>`<button class="pchip ${d.id===curDay().id?'on':''}" data-act="pday" data-day="${esc(d.id)}">${esc(dlab(d))}</button>`).join('')}</div>`:''}
   <div class="fl">${esc(dlab(curDay()))} 참석 · 시간${availCtl(p,curDay().id)}</div>
+  <div class="fl">${esc(dlab(curDay()))} 파트 <small class="muted">· 눌러서 넣고 빼요</small><div class="chips pparts">${PARTS().filter(x=>!x.common).map(x=>{const on=PD(p).parts.includes(x.id);return `<button class="pp ${on?'on':''}" style="--pc:${esc(x.color)}" data-act="pPartTg" data-part="${esc(x.id)}" title="${on?esc(x.name)+' 팀에서 빼기':esc(x.name)+' 팀에 넣기'}">${on?'':'+ '}${esc(x.name)}${on?' <b>✕</b>':''}</button>`}).join('')||'<span class="muted">셋팅 정보에 파트가 없어요</span>'}</div></div>
   <label class="fl">메모<input data-pf2="note" value="${esc(p.note)}"></label><div id="pdyn">${personDyn(p)}</div>
   <div class="mfoot"><button class="del" data-act="clrP">이 사람 배치 모두 해제</button></div>`}
 function personDyn(p){const {asg,gapsBy,flag}=ana(),pm=P(),list=(asg[p.id]||[]).slice().sort((a,b)=>a.st-b.st),av=parseAvail(PD(p).avail);
@@ -1039,6 +1041,7 @@ document.addEventListener('click',e=>{const pc=e.target.closest&&e.target.closes
   case 'assign':mutate(()=>{S.tasks.find(x=>x.id===el.dataset.tid).ppl.push(dp.id)});break;
   case 'pavSet':mutate(()=>{PD(dp).avail=el.dataset.v});renderDrawer(true);break;
   case 'ptgD':mutate(()=>{const i=PD(dp).parts.indexOf(el.dataset.part);i<0?PD(dp).parts.push(el.dataset.part):PD(dp).parts.splice(i,1)});renderDrawer(true);break;
+  case 'pPartTg':{const pid=el.dataset.part,id=dp.id;mutate(()=>{const x=PD(dp),i=x.parts.indexOf(pid);i<0?x.parts.push(pid):x.parts.splice(i,1)});openDrawer('person',id);toast(`${sname(id)} · ${P()[pid]?.name} 팀${PD(S.staff.find(q=>q.id===id)).parts.includes(pid)?'에 넣었어요':'에서 뺐어요'}`);break}
   case 'clrP':if(armed(el))mutate(()=>S.tasks.forEach(t=>t.ppl=t.ppl.filter(x=>x!==dp.id)));break;
   case 'ptg':{const p=S.staff.find(x=>x.id===el.closest('tr').dataset.p),dy=el.closest('td').dataset.day;mutate(()=>withDay(dy,()=>{const x=PD(p),i=x.parts.indexOf(el.dataset.part);i<0?x.parts.push(el.dataset.part):x.parts.splice(i,1)}),false);el.classList.toggle('on');break}
   case 'availAll':if(!el.dataset.armed)toast('모든 사람의 가능 시간이 일자별 셋팅 시간으로 바뀌어요. 한 번 더 누르면 적용돼요');if(armed(el)){mutate(()=>S.staff.forEach(p=>{p.days=p.days||{};for(const d of S.days){const v=p.days[d.id]||(p.days[d.id]={avail:'',parts:[]});v.avail=`${d.st||''}~${d.en||''}`}}));toast(`${S.staff.length}명에게 ${sortedDays().map(d=>dlab(d,false)+' '+d.st+'~'+d.en).join(', ')} 시간을 넣었어요 (되돌리기 가능)`)}break;
