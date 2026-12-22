@@ -601,13 +601,22 @@ function gqInfo(){const el=$('#gqInfo');if(!el)return;const ids=gqIds();el.textC
 function gridRefresh(){const w=$('#gridWrap',V);if(!w)return renderGrid();const showP=p=>!p.common||TASKS().some(t=>t.part===p.id),parts=(U.part==='all'?PARTS():PARTS().filter(p=>p.id===U.part)).filter(showP);w.innerHTML=gridTable(parts);gqInfo();if(GS.cells.length)gsPaint();requestAnimationFrame(layoutCards)}
 function lanesHTML(ts,rng,pc){const L=[];for(const t of [...ts].sort((a,b)=>(toMin(a.st)??0)-(toMin(b.st)??0))){const s=toMin(t.st)??0;let l=L.find(x=>x.end<=s);if(!l){l={end:0,ts:[]};L.push(l)}l.ts.push(t);l.end=Math.max(l.end,toMin(t.en)??s)}
   if(L.length<2)return ts.map(t=>cardHTML(t,rng,pc)).join('');return `<div class="lanes" style="--n:${L.length}">${L.map(l=>`<div class="lane">${l.ts.map(t=>cardHTML(t,rng,pc)).join('')}</div>`).join('')}</div>`}
+
+function gFix(){let fx=$('#gfix');const tb=U.view==='grid'&&$('.grid',V),th=tb&&tb.tHead;if(!th){fx&&fx.remove();return}
+  const sc=tb.closest('.scroll'),bar=$('.top')?.getBoundingClientRect().bottom||0,r=th.getBoundingClientRect(),tr=tb.getBoundingClientRect();
+  if(!(r.top<bar&&tr.bottom>bar+r.height*2)){if(fx)fx.style.display='none';return}
+  const ths=[...th.rows[0].cells],key=ths.map(c=>c.offsetWidth).join(',')+'|'+th.textContent.length;
+  if(!fx){fx=document.createElement('div');fx.id='gfix';document.body.appendChild(fx)}
+  if(fx.dataset.k!==key){fx.dataset.k=key;fx.innerHTML=`<table class="grid" style="table-layout:fixed;width:${tb.offsetWidth}px;margin:0"><thead>${th.innerHTML}</thead></table>`;[...fx.querySelector('thead').rows[0].cells].forEach((c,i)=>{c.style.width=ths[i].offsetWidth+'px';c.style.position='static';c.removeAttribute('draggable')})}
+  const sr=sc.getBoundingClientRect();fx.style.cssText=`display:block;position:fixed;top:${bar}px;left:${sr.left}px;width:${sc.clientWidth}px;overflow:hidden;z-index:15;pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,.12)`;fx.firstChild.style.transform=`translateX(${-sc.scrollLeft}px)`}
+addEventListener('scroll',gFix,{passive:true});addEventListener('resize',gFix);document.addEventListener('scroll',e=>{if(e.target.classList&&e.target.classList.contains('scroll'))gFix()},{capture:true,passive:true});
 function layoutCards(){const tds=$$('.grid td.pc',V).filter(td=>td.querySelector('.card'));tds.forEach(td=>$$('.card',td).forEach(c=>{c.style.marginTop='';c.style.minHeight=''}));
   const trs=$$('.grid tbody tr[data-st]',V).filter(tr=>tr.offsetParent);
   const yOf=m=>{for(const tr of trs){const a=+tr.dataset.st,b=+tr.dataset.en;if(m>=a&&(m<b||b<=a)){const r=tr.getBoundingClientRect();return r.top+(b>a?(m-a)/(b-a):0)*r.height}}return null};
   const conts=[];for(const td of tds){const ls=$$('.lane',td);if(ls.length)ls.forEach(l=>conts.push([l,td,0]));else conts.push([td,td,4])}
   for(let pass=0;pass<3;pass++)for(const [ct,td,pad] of conts){const top0=ct.getBoundingClientRect().top+pad;for(const c of [...ct.children].filter(x=>x.classList.contains('card'))){const y=yOf(+c.dataset.s);if(y==null)continue;const add=(y-top0)-(c.getBoundingClientRect().top-top0);if(add>1)c.style.marginTop=((parseFloat(c.style.marginTop)||0)+add)+'px'}}
   for(const [ct,td] of conts){const cs=[...ct.children].filter(x=>x.classList.contains('card')),bot=td.getBoundingClientRect().bottom-24;cs.forEach((c,i)=>{const r=c.getBoundingClientRect(),nx=cs[i+1]?cs[i+1].getBoundingClientRect().top-4:bot;let ye=yOf(+c.dataset.e);if(ye==null||ye>bot)ye=bot;ye=Math.min(ye-3,nx);if(ye-r.top>r.height+2)c.style.minHeight=(ye-r.top)+'px'})}}
-addEventListener('resize',()=>{if(U.view==='grid'&&S)layoutCards()});
+addEventListener('resize',()=>{if(U.view==='grid'&&S)layoutCards()});setInterval(()=>{if($('#gfix')||U.view==='grid')gFix()},700);
 function taskHTML(t,file){if(file){const n=t.all?['전원']:PM()?gEx(t).map(x=>'+'+sname(x)):gEx(t).map(sname),ch=[];for(let i=0;i<n.length;i+=5)ch.push(n.slice(i,i+5).join(', '));return `<b style="color:#1f5bc4">${esc(t.title||'')}</b><br>(${esc(t.st)}~${esc(t.en)})${ch.length?'<br>'+ch.map(x=>`<span style="white-space:nowrap">${esc(x)}</span>`).join('<br>'):''}${t.ext?'<br>'+br(t.ext):''}`}
   const names=t.all?'전원':PM()?gEx(t).map(x=>'+'+sname(x)).join(', '):gEx(t).map(sname).join(', ');return `<b>${esc(t.title||'')}</b><br>(${esc(t.st)}~${esc(t.en)})${names?'<br>'+esc(names):''}${t.ext?'<br>'+br(t.ext):''}`}
 function taskText(t,r){return [t.title||'',`(${t.st}~${t.en})`,t.all?'전원':PM()?gEx(t).map(x=>'+'+sname(x)).join(', '):gEx(t).map(sname).join(', '),t.ext].filter(Boolean).join('\n')}
