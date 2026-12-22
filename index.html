@@ -607,7 +607,7 @@ function lanesHTML(ts,rng,pc){const L=[];for(const t of [...ts].sort((a,b)=>(toM
 function gFix(){let fx=$('#gfix');const tb=U.view==='grid'&&$('.grid',V),th=tb&&tb.tHead;if(!th){fx&&fx.remove();return}
   const sc=tb.closest('.scroll'),bar=$('.top')?.getBoundingClientRect().bottom||0,r=th.getBoundingClientRect(),tr=tb.getBoundingClientRect();
   if(!(r.top<bar&&tr.bottom>bar+r.height*2)){if(fx)fx.style.display='none';return}
-  const ths=[...th.rows[0].cells],key=ths.map(c=>c.offsetWidth).join(',')+'|'+th.textContent.length;
+  const ths=[...th.rows[0].cells],key=ths.map(c=>c.offsetWidth+':'+c.textContent).join(',')+'|'+tb.offsetWidth;
   if(!fx){fx=document.createElement('div');fx.id='gfix';document.body.appendChild(fx)}
   if(fx.dataset.k!==key){fx.dataset.k=key;fx.innerHTML=`<table class="grid" style="table-layout:fixed;width:${tb.offsetWidth}px;margin:0"><thead>${th.innerHTML}</thead></table>`;[...fx.querySelector('thead').rows[0].cells].forEach((c,i)=>{c.style.width=ths[i].offsetWidth+'px';c.style.position='static';c.removeAttribute('draggable')})}
   const sr=sc.getBoundingClientRect();fx.style.cssText=`display:block;position:fixed;top:${bar}px;left:${sr.left}px;width:${sc.clientWidth}px;overflow:hidden;z-index:15;pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,.12)`;fx.firstChild.style.transform=`translateX(${-sc.scrollLeft}px)`}
