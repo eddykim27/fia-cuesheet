@@ -881,16 +881,16 @@ function taskForm(t){return `<div class="dh"><h3>업무</h3><button data-act="cl
   <div class="mfoot"><button data-act="dupT">업무 복제</button><button class="del" data-act="delT">업무 삭제</button></div>`}
 const t2=()=>U.drawer&&S.tasks.find(x=>x.id===U.drawer.id);
 function candidates(t){const st=toMin(t.st),en=toMin(t.en),{asg,gapsBy}=ana(),pm=P(),q=U.candQ.trim();
-  return S.staff.map(p=>{const on=t.ppl.includes(p.id),av=parseAvail(PD(p).avail),inPart=PD(p).parts.includes(t.part)||!!pm[t.part]?.common;let s='ok',why='';
+  return S.staff.map(p=>{const on=sibs(t).some(x=>x.ppl.includes(p.id)),av=parseAvail(PD(p).avail),inPart=sibs(t).some(x=>PD(p).parts.includes(x.part))||!!pm[t.part]?.common;let s='ok',why='';
     if(av.absent){s='absent';why='불참'}else if(st!=null&&en!=null&&(st<av.st||en>av.en)){s='time';why='가능 '+av.label}
     else{const cl=(asg[p.id]||[]).find(a=>a.t.id!==t.id&&!a.t.multi&&!t.multi&&a.st<en&&st<a.en);if(cl){s='busy';why=`${cl.t.title} ${cl.t.st}~${cl.t.en}`}}
     const mine=(asg[p.id]||[]).filter(a=>a.t.id!==t.id),idle=!mine.length&&!av.absent,fill=s==='ok'&&(idle||(gapsBy[p.id]||[]).some(g=>g.st<en&&st<g.en));
     const load=mine.reduce((a,x)=>a+x.en-x.st,0),rank=on?0:s==='ok'?(inPart?(fill?1:2):(fill?3:4)):s==='busy'?5:s==='time'?6:7;
-    return{p,on,s,why,inPart,fill,idle,load,rank,av}}).filter(c=>PM()&&!pm[t.part]?.common?!PD(c.p).parts.includes(t.part):(c.on||U.candAll||c.inPart)).filter(c=>!q||(c.p.name+c.p.short+c.p.team).includes(q))
+    return{p,on,s,why,inPart,fill,idle,load,rank,av}}).filter(c=>PM()&&!pm[t.part]?.common?!sibs(t).some(x=>PD(c.p).parts.includes(x.part)):(c.on||U.candAll||c.inPart)).filter(c=>!q||(c.p.name+c.p.short+c.p.team).includes(q))
     .sort((a,b)=>a.rank-b.rank||a.load-b.load||a.p.name.localeCompare(b.p.name,'ko'))}
 function taskDyn(t){const {flag}=ana();if(t.all)return `<h4>전원 참여 업무</h4><p class="muted">이 시간에 올 수 있는 모든 사람이 참여하는 것으로 봐요. 개인 배치는 하지 않아요.</p>`;
-  if(PM()&&!P()[t.part]?.common){const mem=partMem(t),ex=extras(t);return `<h4>팀원 ${mem.length}명 <small class="muted">· 이 파트 팀원은 자동으로 들어가요 · ✕로 이 업무에서만 빼요</small></h4><div class="chips">${mem.map(pid=>`<span class="chip ${flag[t.id+'|'+pid]||''}" data-person="${esc(pid)}">${esc(sname(pid))}<button class="cx" data-act="tOutTg" data-pid="${esc(pid)}" title="이 업무에서 빼기">✕</button></span>`).join('')||'<span class="muted">팀원이 없어요</span>'}</div>
-  ${(t.out||[]).length?`<h4>이 업무에서 빠진 팀원 ${t.out.length}명</h4><div class="chips">${t.out.map(pid=>`<button class="chip outc" data-act="tOutTg" data-pid="${esc(pid)}" title="다시 넣기">${esc(sname(pid))} ↺</button>`).join('')}</div>`:''}
+  if(PM()&&!P()[t.part]?.common){const mem=gMem(t),ex=gEx(t),outs=uq(sibs(t).flatMap(x=>x.out||[]));return `<h4>팀원 ${mem.length}명${t.grp?` <small class="muted">(${esc(sibs(t).map(x=>P()[x.part]?.name).filter(Boolean).join(' · '))})</small>`:''} <small class="muted">· 이 파트 팀원은 자동으로 들어가요 · ✕로 이 업무에서만 빼요</small></h4><div class="chips">${mem.map(pid=>`<span class="chip ${flag[t.id+'|'+pid]||''}" data-person="${esc(pid)}">${esc(sname(pid))}<button class="cx" data-act="tOutTg" data-pid="${esc(pid)}" title="이 업무에서 빼기">✕</button></span>`).join('')||'<span class="muted">팀원이 없어요</span>'}</div>
+  ${outs.length?`<h4>이 업무에서 빠진 팀원 ${outs.length}명</h4><div class="chips">${outs.map(pid=>`<button class="chip outc" data-act="tOutTg" data-pid="${esc(pid)}" title="다시 넣기">${esc(sname(pid))} ↺</button>`).join('')}</div>`:''}
   <h4>추가 인원 ${ex.length}명 <small class="muted">· 다른 파트에서 잠깐 오는 사람</small></h4><div class="chips">${ex.map(pid=>`<span class="chip ${flag[t.id+'|'+pid]||''}" data-person="${esc(pid)}">${esc(sname(pid))}</span>`).join('')||'<span class="muted">없어요</span>'}</div>
   <h4 class="addall">추가 인원 넣기 · 빼기 <small class="muted">· 다른 파트 사람</small></h4><div class="r2"><input id="candQ" placeholder="이름 검색" value="${esc(U.candQ)}"></div>
   <div class="cands" id="cands">${candsHTML(t)}</div>`}
@@ -1073,7 +1073,7 @@ document.addEventListener('click',e=>{const pc=e.target.closest&&e.target.closes
   case 'taskNew':{const td=el.closest('td'),rows=gridRows(),r=rows[+td.dataset.row];const t={id:uid('t'),day:curDay().id,part:td.dataset.part,st:fmt(r.st),en:fmt(r.kind==='post'?day().en:r.en),title:'',ppl:[],ext:'',note:'',need:0,all:false,multi:false};
     mutate(()=>S.tasks.push(t));openDrawer('task',t.id);setTimeout(()=>$('#drawer [data-tf="title"]')?.focus());break}
   case 'closeD':closeDrawer();break;
-  case 'toggleP':{const pid=el.dataset.pid;mutate(()=>{const i=dt.ppl.indexOf(pid);i<0?dt.ppl.push(pid):dt.ppl.splice(i,1)},false);renderView();renderDrawer();break}
+  case 'toggleP':{const pid=el.dataset.pid;mutate(()=>{const G=sibs(dt);if(G.some(x=>x.ppl.includes(pid)))G.forEach(x=>x.ppl=x.ppl.filter(y=>y!==pid));else dt.ppl.push(pid)},false);renderView();renderDrawer();break}
   case 'addPart':{const cs=candidates(t2()).filter(c=>c.inPart&&!c.on&&!!PD(c.p).parts.includes(dt.part));const ok=cs.filter(c=>c.s==='ok'),skip=cs.length-ok.length;
     if(!cs.length){toast('더 넣을 파트 인원이 없어요');break}mutate(()=>ok.forEach(c=>dt.ppl.push(c.p.id)),false);renderView();renderDrawer();
     toast(`${ok.length}명을 넣었어요`+(skip?` · 겹침·시간 밖·불참 ${skip}명은 뺐어요`:''));break}
@@ -1092,7 +1092,7 @@ document.addEventListener('click',e=>{const pc=e.target.closest&&e.target.closes
   case 'ptgD':mutate(()=>{const i=PD(dp).parts.indexOf(el.dataset.part);i<0?PD(dp).parts.push(el.dataset.part):PD(dp).parts.splice(i,1)});renderDrawer(true);break;
   case 'pPartTg':{const pid=el.dataset.part,id=dp.id;mutate(()=>{const x=PD(dp),i=x.parts.indexOf(pid);i<0?x.parts.push(pid):x.parts.splice(i,1)});openDrawer('person',id);toast(`${sname(id)} · ${P()[pid]?.name} 팀${PD(S.staff.find(q=>q.id===id)).parts.includes(pid)?'에 넣었어요':'에서 뺐어요'}`);break}
   case 'clrP':if(armed(el))mutate(()=>S.tasks.forEach(t=>{t.ppl=t.ppl.filter(x=>x!==dp.id);if(PM()&&t.day===curDay().id&&partMem(t).includes(dp.id))(t.out=t.out||[]).push(dp.id)}));break;
-  case 'tOutTg':{const pid=el.dataset.pid;mutate(()=>{const o=dt.out=dt.out||[],i=o.indexOf(pid);i<0?o.push(pid):o.splice(i,1)});break}
+  case 'tOutTg':{const pid=el.dataset.pid;mutate(()=>{const G=sibs(dt);if(G.some(x=>(x.out||[]).includes(pid))){G.forEach(x=>{if(x.out)x.out=x.out.filter(y=>y!==pid)})}else{const p=S.staff.find(q=>q.id===pid);for(const x of G)if(PD(p).parts.includes(x.part))(x.out=x.out||[]).push(pid)}});break}
   case 'ptg':{const p=S.staff.find(x=>x.id===el.closest('tr').dataset.p),dy=el.closest('td').dataset.day;mutate(()=>withDay(dy,()=>{const x=PD(p),i=x.parts.indexOf(el.dataset.part);i<0?x.parts.push(el.dataset.part):x.parts.splice(i,1)}),false);el.classList.toggle('on');break}
   case 'availAll':if(!el.dataset.armed)toast('모든 사람의 가능 시간이 일자별 셋팅 시간으로 바뀌어요. 한 번 더 누르면 적용돼요');if(armed(el)){mutate(()=>S.staff.forEach(p=>{p.days=p.days||{};for(const d of S.days){const v=p.days[d.id]||(p.days[d.id]={avail:'',parts:[]});v.avail=`${d.st||''}~${d.en||''}`}}));toast(`${S.staff.length}명에게 ${sortedDays().map(d=>dlab(d,false)+' '+d.st+'~'+d.en).join(', ')} 시간을 넣었어요 (되돌리기 가능)`)}break;
   case 'staffSort':mutate(()=>S.staff.sort((a,b)=>(a.name||'\uffff').localeCompare(b.name||'\uffff','ko')));toast('이름 가나다순으로 정렬했어요');break;
