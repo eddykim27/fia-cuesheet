@@ -628,7 +628,7 @@ function gridExport(withCue,file){withCue=withCue&&isCue();const rows=gridRows()
   const NC=CC().length,cols=(withCue?NC:1)+parts.length;const H=[...(withCue?CH():['TIME']),...parts.map(p=>p.name)];
   let h=`<table style="border-collapse:collapse"><tr><td colspan="${cols}" style="${B}font-size:14pt;font-weight:bold;height:34px">${file?'<div style="width:0;min-width:100%;margin:0 auto">':''}${esc(S.event.title)}${S.days.length>1?' '+esc(dlab(curDay())):''} 스탭 큐시트${file?'</div>':''}</td></tr><tr>${H.map((x,i)=>`<td style="${B}background:#d9d9d9;font-weight:bold;${file?'font-size:12pt;':''}${file&&H[i]==='TIME'?'width:1px;white-space:nowrap;':''}${i>=(withCue?NC:1)?(file?'width:200px;min-width:200px':'min-width:180px'):''}">${esc(x)}</td>`).join('')}</tr>`;
   const tsv=[S.event.title+' 스탭 큐시트',H.join('\t')];
-  if(PM()){const mem=pt=>pt.common?[]:S.staff.filter(p=>p.name&&PD(p).parts.includes(pt.id)&&!parseAvail(PD(p).avail).absent).sort((a,b)=>teamRank(a.team)-teamRank(b.team)||(a.name||'').localeCompare(b.name||'','ko')).map(p=>p.short||p.name);
+  if(PM()&&U.expRoster!==false){const mem=pt=>pt.common?[]:S.staff.filter(p=>p.name&&PD(p).parts.includes(pt.id)&&!parseAvail(PD(p).avail).absent).sort((a,b)=>teamRank(a.team)-teamRank(b.team)||(a.name||'').localeCompare(b.name||'','ko')).map(p=>p.short||p.name);
     const lead=withCue?CC().map(c=>c==='time'?'팀원':''):['팀원'],ch=n=>{const o=[];for(let i=0;i<n.length;i+=5)o.push(n.slice(i,i+5).join(', '));return o};
     h+='<tr data-brk="1">'+(withCue?`<td colspan="${NC}" style="${B}background:#f2f2f2;font-weight:bold">파트 팀원</td>`:`<td style="${B}background:#f2f2f2;font-weight:bold">팀원</td>`)+parts.map(pt=>{const n=mem(pt);return `<td style="${B}background:#f7f7f7;text-align:center"><b>${n.length}명</b>${n.length?'<br>'+ch(n).map(x=>`<span style="white-space:nowrap">${esc(x)}</span>`).join('<br>'):''}</td>`}).join('')+'</tr>';
     tsv.push([...lead,...parts.map(pt=>{const n=mem(pt);return n.length?n.length+'명\n'+ch(n).join('\n'):''})].map(tsvCell).join('\t'))}
@@ -696,7 +696,7 @@ function evNewModal(){const evs=R.events;openModal(`<h3>새 큐시트</h3>
   <p class="muted">준비 일자·파트 구성도 함께 가져오고, 가능 시간은 모두 O(종일)로 바뀌어요. 큐시트는 만든 뒤 ‘시트에서 붙여넣기’로 넣을 수 있어요.</p>
   <div class="mfoot"><button data-act="modalClose">취소</button><button class="primary" data-act="evNewGo">만들기</button></div>`);setTimeout(()=>$('#nTitle').focus())}
 const SKEL=()=>({days:[],staff:[],tasks:[],cue:{title:'',start:'19:00',startNo:0,segs:[],xcols:true},settings:{}});
-async function exportFile(kind,fmtx){if(U.fit==null){try{U.fit=localStorage.getItem('cueFit')!=='0'}catch(e){U.fit=true}}const H2C='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',JP='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+async function exportFile(kind,fmtx){if(U.expRoster==null){try{U.expRoster=localStorage.getItem('cueRoster')!=='0'}catch(e){U.expRoster=true}}if(U.fit==null){try{U.fit=localStorage.getItem('cueFit')!=='0'}catch(e){U.fit=true}}const H2C='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',JP='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
   if(kind==='cue'&&!S.cue.segs.length)return toast('큐시트가 비어 있어요');
   toast(fmtx==='pdf'?'PDF 만드는 중…':'이미지 만드는 중…');
   const load=src=>new Promise((res,rej)=>{if(document.querySelector(`script[data-src="${src}"]`)&&(src===H2C?window.html2canvas:window.jspdf))return res();const sc=document.createElement('script');sc.src=src;sc.dataset.src=src;sc.onload=res;sc.onerror=()=>rej(new Error('lib'));document.head.appendChild(sc)});
@@ -722,7 +722,7 @@ async function exportFile(kind,fmtx){if(U.fit==null){try{U.fit=localStorage.getI
   const imgs=fmtx==='png'?[URL.createObjectURL(blob)]:pages;U.dl={blob,file,fmtx};
   openModal(`<div class="dh"><h3>미리보기 <small class="muted">${esc(file)}${fmtx==='pdf'?` · ${imgs.length}쪽`:''}</small></h3><button data-act="modalClose">닫기</button></div>
   <div class="pvw">${imgs.map((u,i)=>`<figure class="pvp">${fmtx==='pdf'?`<figcaption>${i+1}쪽</figcaption>`:''}<img src="${u}" alt="${i+1}쪽"></figure>`).join('')}</div>
-  <div class="mfoot"><button data-act="modalClose">닫기</button>${fmtx==='pdf'?`<button data-act="fitTg" data-kind="${kind}">${U.fit!==false?'여러 쪽으로 나누기':'한 쪽에 맞추기'}</button>`:''}<button class="primary" data-act="dlSave">${fmtx==='pdf'?'PDF':'이미지'} 다운로드</button></div>`)}
+  <div class="mfoot"><button data-act="modalClose">닫기</button>${kind==='grid'&&PM()?`<button data-act="rosterTgE" data-kind="${kind}" data-fmt="${fmtx}">${U.expRoster!==false?'파트 팀원 줄 빼기':'파트 팀원 줄 넣기'}</button>`:''}${fmtx==='pdf'?`<button data-act="fitTg" data-kind="${kind}">${U.fit!==false?'여러 쪽으로 나누기':'한 쪽에 맞추기'}</button>`:''}<button class="primary" data-act="dlSave">${fmtx==='pdf'?'PDF':'이미지'} 다운로드</button></div>`)}
 async function dlSave(){const d=U.dl;if(!d)return;if(!DL){toast('이 화면에서는 파일 저장이 막혀 있어요. claude.ai에서 페이지를 열어 주세요'+(d.fmtx==='png'?' (이미지는 길게 누르거나 오른쪽 클릭으로 저장할 수 있어요)':''));return}
   try{const r=await DL.save({filename:d.file,data:d.blob});if(r.status==='saved'){toast('저장했어요: '+d.file);closeModal()}}catch(e){const c=e&&e.code;
     toast(c==='declined'?'저장을 취소했어요':c==='rate_limited'?'잠시 뒤 다시 눌러 주세요':'이 화면에서는 저장이 안 돼요. claude.ai에서 페이지를 열어 주세요')}}
@@ -1050,6 +1050,7 @@ document.addEventListener('click',e=>{const pc=e.target.closest&&e.target.closes
   case 'part':U.part=el.dataset.part;renderView();break;
   case 'dlSave':dlSave();break;
   case 'exp':exportFile(el.dataset.kind,el.dataset.fmt);break;
+  case 'rosterTgE':U.expRoster=U.expRoster===false;try{localStorage.setItem('cueRoster',U.expRoster?'1':'0')}catch(e){}closeModal();exportFile(el.dataset.kind,el.dataset.fmt);break;
   case 'fitTg':U.fit=U.fit===false;try{localStorage.setItem('cueFit',U.fit?'1':'0')}catch(e){}closeModal();exportFile(el.dataset.kind,'pdf');break;
   case 'rosterEdit':U.rq='';rosterModal(el.dataset.part);break;
   case 'rosterTg':{const p=S.staff.find(x=>x.id===el.dataset.pid),pid=el.dataset.part;mutate(()=>{const x=PD(p),i=x.parts.indexOf(pid);i<0?x.parts.push(pid):x.parts.splice(i,1)});rosterModal(pid,true);break}
