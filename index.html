@@ -696,7 +696,7 @@ function evNewModal(){const evs=R.events;openModal(`<h3>새 큐시트</h3>
   <p class="muted">준비 일자·파트 구성도 함께 가져오고, 가능 시간은 모두 O(종일)로 바뀌어요. 큐시트는 만든 뒤 ‘시트에서 붙여넣기’로 넣을 수 있어요.</p>
   <div class="mfoot"><button data-act="modalClose">취소</button><button class="primary" data-act="evNewGo">만들기</button></div>`);setTimeout(()=>$('#nTitle').focus())}
 const SKEL=()=>({days:[],staff:[],tasks:[],cue:{title:'',start:'19:00',startNo:0,segs:[],xcols:true},settings:{}});
-async function exportFile(kind,fmtx){const H2C='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',JP='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+async function exportFile(kind,fmtx){if(U.fit==null){try{U.fit=localStorage.getItem('cueFit')!=='0'}catch(e){U.fit=true}}const H2C='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',JP='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
   if(kind==='cue'&&!S.cue.segs.length)return toast('큐시트가 비어 있어요');
   toast(fmtx==='pdf'?'PDF 만드는 중…':'이미지 만드는 중…');
   const load=src=>new Promise((res,rej)=>{if(document.querySelector(`script[data-src="${src}"]`)&&(src===H2C?window.html2canvas:window.jspdf))return res();const sc=document.createElement('script');sc.src=src;sc.dataset.src=src;sc.onload=res;sc.onerror=()=>rej(new Error('lib'));document.head.appendChild(sc)});
@@ -709,6 +709,9 @@ async function exportFile(kind,fmtx){const H2C='https://cdnjs.cloudflare.com/aja
   let cv;try{cv=await window.html2canvas(box,{scale:sc,backgroundColor:'#ffffff',logging:false})}finally{box.remove()}
   const pages=[],pn=U.part!=='all'&&P()[U.part]?' '+P()[U.part].name:'',name=((kind!=='cue'&&S.days.length>1?[ymd(curDay().date),String(S.event.title||'').replace(/^\d{6}\s*/,''),curDay().name].filter(Boolean).join(' '):evLabel(S))+(kind==='cue'?'':kind==='tl'?' 타임라인':' 스탭 배치'+pn)).replace(/[\\/:*?"<>|]/g,' ').trim();let blob,file;
   if(fmtx==='png'){blob=await new Promise(r=>cv.toBlob(r,'image/png'));file=name+'.png'}
+  else if(U.fit!==false){const fmt0=kind==='grid'?'a3':'a4',land=cv.width>=cv.height,doc=new window.jspdf.jsPDF({orientation:land?'l':'p',unit:'mm',format:fmt0});
+    const pw=doc.internal.pageSize.getWidth(),ph=doc.internal.pageSize.getHeight(),m=8,k=Math.min((pw-2*m)/cv.width,(ph-2*m)/cv.height),w=cv.width*k,h=cv.height*k,du=cv.toDataURL('image/jpeg',0.92);
+    pages.push(du);doc.addImage(du,'JPEG',(pw-w)/2,m,w,h);blob=doc.output('blob');file=name+'.pdf'}
   else{const land=kind!=='cue',doc=new window.jspdf.jsPDF({orientation:land?'l':'p',unit:'mm',format:kind==='grid'?'a3':'a4'});
     const pw=doc.internal.pageSize.getWidth(),ph=doc.internal.pageSize.getHeight(),m=8,w=pw-2*m,ratio=w/cv.width,pageH=(ph-2*m)/ratio,hh=hB-hT;
     let st=0,first=true;while(st<cv.height-2){const room=first?pageH:pageH-hh;let en=Math.min(cv.height,st+room);if(en<cv.height){const b=brks.filter(y=>y>st+20&&y<=en).pop();if(b)en=b}
@@ -719,7 +722,7 @@ async function exportFile(kind,fmtx){const H2C='https://cdnjs.cloudflare.com/aja
   const imgs=fmtx==='png'?[URL.createObjectURL(blob)]:pages;U.dl={blob,file,fmtx};
   openModal(`<div class="dh"><h3>미리보기 <small class="muted">${esc(file)}${fmtx==='pdf'?` · ${imgs.length}쪽`:''}</small></h3><button data-act="modalClose">닫기</button></div>
   <div class="pvw">${imgs.map((u,i)=>`<figure class="pvp">${fmtx==='pdf'?`<figcaption>${i+1}쪽</figcaption>`:''}<img src="${u}" alt="${i+1}쪽"></figure>`).join('')}</div>
-  <div class="mfoot"><button data-act="modalClose">닫기</button><button class="primary" data-act="dlSave">${fmtx==='pdf'?'PDF':'이미지'} 다운로드</button></div>`)}
+  <div class="mfoot"><button data-act="modalClose">닫기</button>${fmtx==='pdf'?`<button data-act="fitTg" data-kind="${kind}">${U.fit!==false?'여러 쪽으로 나누기':'한 쪽에 맞추기'}</button>`:''}<button class="primary" data-act="dlSave">${fmtx==='pdf'?'PDF':'이미지'} 다운로드</button></div>`)}
 async function dlSave(){const d=U.dl;if(!d)return;if(!DL){toast('이 화면에서는 파일 저장이 막혀 있어요. claude.ai에서 페이지를 열어 주세요'+(d.fmtx==='png'?' (이미지는 길게 누르거나 오른쪽 클릭으로 저장할 수 있어요)':''));return}
   try{const r=await DL.save({filename:d.file,data:d.blob});if(r.status==='saved'){toast('저장했어요: '+d.file);closeModal()}}catch(e){const c=e&&e.code;
     toast(c==='declined'?'저장을 취소했어요':c==='rate_limited'?'잠시 뒤 다시 눌러 주세요':'이 화면에서는 저장이 안 돼요. claude.ai에서 페이지를 열어 주세요')}}
@@ -1047,6 +1050,7 @@ document.addEventListener('click',e=>{const pc=e.target.closest&&e.target.closes
   case 'part':U.part=el.dataset.part;renderView();break;
   case 'dlSave':dlSave();break;
   case 'exp':exportFile(el.dataset.kind,el.dataset.fmt);break;
+  case 'fitTg':U.fit=U.fit===false;try{localStorage.setItem('cueFit',U.fit?'1':'0')}catch(e){}closeModal();exportFile(el.dataset.kind,'pdf');break;
   case 'rosterEdit':U.rq='';rosterModal(el.dataset.part);break;
   case 'rosterTg':{const p=S.staff.find(x=>x.id===el.dataset.pid),pid=el.dataset.part;mutate(()=>{const x=PD(p),i=x.parts.indexOf(pid);i<0?x.parts.push(pid):x.parts.splice(i,1)});rosterModal(pid,true);break}
   case 'steamTab':U.steam=el.dataset.team;renderView();break;
