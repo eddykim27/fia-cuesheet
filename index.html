@@ -506,7 +506,7 @@ function cueSum(){const cr=cueRange();return cr?`${S.cue.segs.length}개 구간 
 function renderCue(){const c=cueCalc();
   V.innerHTML=`<section class="band"><div class="head"><div><h1>기본 큐시트</h1><p class="sub">R.TIME(분)만 고치면 뒤 시간이 모두 다시 계산돼요. TIME을 누르면 그 구간 시작을 고정할 수 있고, No 칸을 누르면 번호를 켜고 꺼요.</p></div>
   <div class="tools"><button data-act="tgOpen">텍스트로 만들기</button><button data-act="cueImport">시트에서 붙여넣기</button><button data-act="cueFile">파일에서 가져오기</button><button class="primary" data-act="cueExport">구글시트용 복사</button></div></div>
-  ${cueTabs(true)}<div class="opts"><label>표 제목 <input data-cf="title" value="${esc(S.cue.title)}" size="28"></label><label>시작 <input type="time" data-cf="start" value="${esc(S.cue.start)}"></label><label>시작 번호 <input type="number" data-cf="startNo" value="${+S.cue.startNo||0}" style="width:70px"></label><label class="ck"><input type="checkbox" data-act="xcols" ${S.cue.xcols?'checked':''}> 조명·스크린 열</label><span class="sum" id="cueSum">${cueSum()}</span></div>
+  ${cueTabs(true)}<div class="opts"><label>표 제목 <input data-cf="title" value="${esc(S.cue.title)}" size="28"></label><label>시작 <input type="time" data-cf="start" value="${esc(S.cue.start)}"></label><label>시작 번호 <input type="number" data-cf="startNo" value="${+S.cue.startNo||0}" style="width:70px"></label><label class="ck"><input type="checkbox" data-act="xcols" ${S.cue.xcols?'checked':''}> 조명·스크린 열</label>${S.cue.segs.some(g=>g.fixed)?`<button data-act="unfixAll" title="모든 구간을 첫 시작 시간부터 R.TIME으로 이어서 계산해요">시작 고정 모두 풀기 (${S.cue.segs.filter(g=>g.fixed).length})</button>`:''}<span class="sum" id="cueSum">${cueSum()}</span></div>
   <div class="scroll"><table class="cue"><thead><tr>${CC().map((col,i)=>`<th class="cth" data-col="${esc(col)}">${CORE.includes(col)?esc(cname(col)):`<input class="cthn" data-colname="${esc(col)}" value="${esc(cname(col))}" aria-label="열 이름"><button class="cdel" data-act="colDel" data-col="${esc(col)}" title="이 열 삭제">×</button>`}<button class="cins" data-act="colIns" data-at="${i+1}" title="여기에 열 추가">+</button></th>`).join('')}<th></th></tr></thead>${S.cue.segs.map((g,gi)=>segHTML(g,gi,c[gi])).join('')}</table></div>
   <button class="addseg" data-act="segAddEnd">+ 맨 아래에 구간 추가</button><button class="addseg addcue" data-act="cueAdd">+ 다음 큐시트 추가 (Day${S.cues.length+1})</button></section>`;
   $$('textarea',V).forEach(autosize)}
@@ -551,7 +551,7 @@ function cueFromRows(rows){NCR=null;rows=normCueRows(rows);const meta=NCR;let xk
     const tm=/(\d{1,2}:\d{2})\s*~?\s*(\d{1,2}:\d{2})?/.exec(r[1]);
     const item=()=>{const num=r[0]!=='';if(num){if(startNo==null&&!isNaN(parseInt(r[0])))startNo=parseInt(r[0])-numCount;numCount++}const o={id:uid('i'),num,t:r[3],s:r[5],l:ix.l>=0?r0[ix.l]?String(r0[ix.l]).trim():'':'',sc:ix.sc>=0?r0[ix.sc]?String(r0[ix.sc]).trim():'':''};for(const[i,k]of xk){const v=String(r0[i]??'').trim();if(v)o[k]=v}return o};
     if(tm){const st=toMin(tm[1]),en=tm[2]?toMin(tm[2]):null;let d=parseInt(r[2]);if(isNaN(d))d=en!=null?Math.max(0,en-st):0;
-      const g={id:uid('g'),dur:d,items:[item()],perf:r[4],note:r[6]};if(start==null)start=st;else if(st!==run)g.fixed=fmt(st);run=st+d;segs.push(g)}
+      const g={id:uid('g'),dur:d,items:[item()],perf:r[4],note:r[6]};if(start==null)start=st;run=st+d;segs.push(g)}
     else if(segs.length&&(r[3]||r[0])){const g=segs[segs.length-1];g.items.push(item());if(r[4])g.perf+=(g.perf?'\n':'')+r[4];if(r[6])g.note+=(g.note?'\n':'')+r[6]}
     else if(!segs.length&&r[0]&&r.slice(1).every(x=>!x))title=r[0]}
   return{segs,start:fmt(start),startNo:startNo??0,title,cols:meta&&meta.cols,names:meta&&meta.names}}
@@ -1211,6 +1211,7 @@ document.addEventListener('click',e=>{const pc=e.target.closest&&e.target.closes
     mutate(()=>{for(const d of days)withDay(d,()=>{for(const p of ppl){const x=PD(p),ab=parseAvail(x.avail).absent;if(a&&ab){x.avail='';x.reason=''}else if(tm&&!ab)x.avail='';if(pt)x.parts=[]}})});
     closeModal();toast(`${ppl.length}명 · ${[a&&'참석',tm&&'시간',pt&&'파트'].filter(Boolean).join('·')} 초기화했어요`);break}
   case 'xcols':mutate(()=>{S.cue.xcols=!S.cue.xcols;if(Array.isArray(S.cue.cols)){const c=S.cue.cols.filter(x=>x!=='l'&&x!=='sc');if(S.cue.xcols){const at=c.indexOf('note');c.splice(at<0?c.length:at,0,'l','sc')}S.cue.cols=c}});break;
+  case 'unfixAll':mutate(()=>S.cue.segs.forEach(g=>delete g.fixed));toast('모든 시간을 첫 시작 시간부터 이어서 계산했어요 (되돌리기 가능)');break;
   case 'colIns':{const at=+el.dataset.at;mutate(()=>{const c=[...CC()],k='x'+Math.random().toString(36).slice(2,7);c.splice(at,0,k);S.cue.cols=c;S.cue.colNames={...(S.cue.colNames||{}),[k]:'새 열'}});setTimeout(()=>{const i=$(`.cthn[data-colname^="x"]`,V)&&$$('.cthn',V).find(x=>x.value==='새 열');if(i){i.focus();i.select()}},30);break}
   case 'colDel':{if(!armed(el))break;const k=el.dataset.col;mutate(()=>{S.cue.cols=CC().filter(x=>x!==k);if(k==='l'||k==='sc')S.cue.xcols=S.cue.cols.includes('l')||S.cue.cols.includes('sc')});break}
   case 'evNew':evNewModal();break;
