@@ -592,7 +592,7 @@ function askModal(){const L=S.staff.filter(p=>p.name),done=L.filter(p=>p.resp),m
   <div class="mfoot"><button class="primary" data-act="modalClose">닫기</button></div>`)}
 function applyResp(E,r){let p=r.pid&&E.staff.find(x=>x.id===r.pid);if(!p){const nm=(r.name||'').trim();if(!nm)return null;p=E.staff.find(x=>x.name===nm);if(!p){p={id:'s'+Math.random().toString(36).slice(2,9),name:nm,short:nm.length>2?nm.slice(-2):nm,team:r.team||'',gender:'',days:{},note:''};E.staff.push(p)}}
   p.days=p.days||{};for(const [did,a] of Object.entries(r.days||{})){const d=E.days.find(x=>x.id===did);if(!d)continue;const v=p.days[did]||(p.days[did]={avail:'O',parts:[]});
-    if(a.mode==='x'){v.avail='X';v.reason=a.reason||''}else if(a.mode==='t'&&a.from&&a.to&&!(a.from===d.st&&a.to===d.en)){v.avail=`${a.from}~${a.to}`;v.reason=''}else{v.avail='O';v.reason=''}
+    if(a.mode==='x'){v.avail='X';v.reason=a.reason||''}else if(a.mode==='t'&&a.from&&a.to&&!(a.from===d.st&&a.to===d.en)){v.avail=`${a.from}~${a.to}`;v.reason=a.reason||''}else{v.avail='O';v.reason=''}
     if(Array.isArray(a.want))v.want=a.want.filter(id=>(d.parts||[]).some(x=>x.id===id))}
   if(r.note)p.respNote=r.note;p.resp={at:r.at||Date.now()};return p}
 function askBoot(evId,io){document.title='일정 조사';const root=document.body;root.innerHTML='<main class="ask"><div class="empty">불러오는 중이에요…</div></main>';const M=()=>$('main.ask');let E=null,sel=null,newP=false;
@@ -606,14 +606,14 @@ function askBoot(evId,io){document.title='일정 조사';const root=document.bod
       return `<section class="aday" data-did="${esc(d.id)}"><h3>${esc(dlab(d))} <small>${esc(d.st)}~${esc(d.en)}</small></h3>
       <div class="aopt"><label><input type="radio" name="m_${d.id}" value="o" ${mode==='o'?'checked':''}> 전체 참석 가능</label><label><input type="radio" name="m_${d.id}" value="t" ${mode==='t'?'checked':''}> 일부 시간만</label><label><input type="radio" name="m_${d.id}" value="x" ${mode==='x'?'checked':''}> 불참</label></div>
       <div class="at" ${mode==='t'?'':'hidden'}><input type="time" class="afr" min="${esc(d.st)}" max="${esc(d.en)}" value="${esc(fr)}"> 부터 <input type="time" class="ato" min="${esc(d.st)}" max="${esc(d.en)}" value="${esc(to)}"> 까지</div>
-      <div class="ax" ${mode==='x'?'':'hidden'}><input class="ars" placeholder="불참 사유 (선택)" value="${esc(isX?v.reason||'':'')}"></div>
+      <div class="ax" ${mode==='x'||mode==='t'?'':'hidden'}><input class="ars" placeholder="${mode==='t'?'사유 (선택) · 예: 수업 끝나고 와요':'불참 사유 (선택)'}" value="${esc(v.reason||'')}"></div>
       ${ask&&(d.parts||[]).some(x=>!x.common)?`<div class="aw"><small>할 수 있는 파트 (여러 개 선택 가능)</small><div>${d.parts.filter(x=>!x.common).map(x=>`<label class="awp"><input type="checkbox" value="${esc(x.id)}" ${(v.want||[]).includes(x.id)?'checked':''}> ${esc(x.name)}</label>`).join('')}</div></div>`:''}</section>`}).join('')}
     <label class="anote">전달할 내용 (선택)<textarea id="anote" rows="2">${esc(p&&p.respNote||'')}</textarea></label>
     <button class="primary abig" id="asub">제출하기</button><p class="muted" id="amsg"></p>`;M().querySelector('#apick').hidden=true;window.scrollTo(0,0)};
   const draw=()=>{const ttl=E.event.title||'집회';M().innerHTML=`<header class="ah"><h1>${esc(ttl)}</h1><p>스탭 일정 조사 · 본인 이름을 고르고 날짜별로 올 수 있는 시간을 알려 주세요.</p></header>
     <div id="apick"><input id="aq" placeholder="이름 검색" autocomplete="off"><div id="apl"></div><button class="lnk" id="anew">명단에 내 이름이 없어요</button></div><div id="af"></div>`;drawPick('')};
   root.addEventListener('input',e=>{if(e.target.id==='aq')drawPick(e.target.value.trim())});
-  root.addEventListener('change',e=>{const r=e.target;if(r.type==='radio'&&r.name.startsWith('m_')){const sec=r.closest('.aday');sec.querySelector('.at').hidden=r.value!=='t';sec.querySelector('.ax').hidden=r.value!=='x'}});
+  root.addEventListener('change',e=>{const r=e.target;if(r.type==='radio'&&r.name.startsWith('m_')){const sec=r.closest('.aday');sec.querySelector('.at').hidden=r.value!=='t';const ax=sec.querySelector('.ax');ax.hidden=r.value==='o';ax.querySelector('input').placeholder=r.value==='t'?'사유 (선택) · 예: 수업 끝나고 와요':'불참 사유 (선택)'}});
   root.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
     if(b.classList.contains('apn')){sel=E.staff.find(x=>x.id===b.dataset.pid);newP=false;drawForm();return}
     if(b.id==='anew'){sel=null;newP=true;drawForm();return}
@@ -621,7 +621,7 @@ function askBoot(evId,io){document.title='일정 조사';const root=document.bod
     if(b.id==='asub'){const msg=$('#amsg'),r={pid:sel&&sel.id,at:Date.now(),days:{},note:$('#anote').value.trim()};if(newP){r.name=$('#anm').value.trim();r.team=$('#atm').value;if(!r.name){msg.textContent='이름을 적어 주세요';return}}
       for(const sec of $$('.aday')){const did=sec.dataset.did,m=sec.querySelector('input[type=radio]:checked');if(!m){msg.textContent='모든 날짜에 참석 여부를 골라 주세요';sec.scrollIntoView({behavior:'smooth',block:'center'});sec.classList.add('need');return}
         const a={mode:m.value};if(a.mode==='t'){a.from=sec.querySelector('.afr').value;a.to=sec.querySelector('.ato').value;const dd=E.days.find(x=>x.id===did),f2=x=>x.padStart(5,'0');if(!a.from||!a.to||f2(a.from)>=f2(a.to)){msg.textContent='시간을 확인해 주세요 (시작이 끝보다 빨라야 해요)';sec.scrollIntoView({block:'center'});return}if(f2(a.from)<f2(dd.st)||f2(a.to)>f2(dd.en)){msg.textContent=`${dlab(dd)}는 ${dd.st}~${dd.en} 사이로 적어 주세요`;sec.scrollIntoView({block:'center'});return}}
-        if(a.mode==='x')a.reason=sec.querySelector('.ars').value.trim();const w=sec.querySelector('.aw');if(w)a.want=[...w.querySelectorAll('input:checked')].map(x=>x.value);r.days[did]=a}
+        if(a.mode!=='o')a.reason=sec.querySelector('.ars').value.trim();const w=sec.querySelector('.aw');if(w)a.want=[...w.querySelectorAll('input:checked')].map(x=>x.value);r.days[did]=a}
       b.disabled=true;msg.textContent='제출하는 중이에요…';
       for(let k=0;k<8;k++){try{const {j,st}=await load(),ev=st.events.find(x=>x.id===evId);if(!ev)throw new Error('ev');const pp=applyResp(ev,r);if(!pp)throw new Error('name');r.pid=pp.id;const res=await io.post({baseRev:j.rev||0,state:st});
           if(res&&res.ok){M().innerHTML=`<div class="adone"><div class="big">✓</div><h2>${esc(pp.name)}님, 제출됐어요!</h2><p>응답이 스탭 명단에 바로 반영됐어요. 바뀐 일정이 있으면 이 링크에서 다시 제출하면 돼요.</p><button class="lnk" onclick="location.reload()">다시 입력하기</button></div>`;return}
@@ -869,7 +869,7 @@ function renderTimeline(){const d=day(),W=Math.max(1,d.en-d.st),pc=m=>((Math.min
 /* ======================= STAFF ======================= */
 function availCtl(p,dayId){return withDay(dayId,()=>{const v=PD(p),av=parseAvail(v.avail),ab=!!av.absent;
   return `<div class="att" data-pid="${esc(p.id)}" data-day="${esc(dayId)}"><span class="oxg" role="group" aria-label="참석 여부"><button class="ox ${ab?'':'on'}" data-act="attO" title="참석">O</button><button class="ox x ${ab?'on':''}" data-act="attX" title="불참">X</button></span>
-  ${ab?`<input class="arsn" data-ar="1" value="${esc(v.reason||'')}" placeholder="불참 사유" aria-label="불참 사유">`:`<input type="time" data-af="from" value="${fmt(av.st)}" aria-label="오는 시간"><span class="tl2">~</span><input type="time" data-af="to" value="${fmt(av.en)}" aria-label="가는 시간">`}
+  ${ab?`<input class="arsn" data-ar="1" value="${esc(v.reason||'')}" placeholder="불참 사유" aria-label="불참 사유">`:`<input type="time" data-af="from" value="${fmt(av.st)}" aria-label="오는 시간"><span class="tl2">~</span><input type="time" data-af="to" value="${fmt(av.en)}" aria-label="가는 시간">${av.st>day().st||av.en<day().en||v.reason?`<input class="arsn w-s" data-ar="1" value="${esc(v.reason||'')}" placeholder="사유" aria-label="늦게 오거나 일찍 가는 사유">`:''}`}
   ${av.kind==='unknown'?`<span class="avb unknown" title="원래 적힌 값: ${esc(v.avail)}">확인: ${esc(v.avail)}</span>`:''}</div>`})}
 const sortedDays=()=>[...S.days].sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));
 function staffRow(p){const cells=sortedDays().map(d=>withDay(d.id,()=>{const x=PD(p),av=parseAvail(x.avail);
@@ -883,7 +883,7 @@ const TEAMO=['피아','픽','패션'],TEAMC={'피아':'#2f6fb5','픽':'#2e8b57',
 function teamRank(t){t=(t||'').trim();const i=TEAMO.findIndex(x=>t===x);return i<0?(t?TEAMO.length:TEAMO.length+1):i}
 function teamCol(t){return TEAMC[(t||'').trim()]||'#8a8a8a'}
 function attSummary(){const tc=(a,b)=>teamRank(a.team)-teamRank(b.team)||(a.team||'').localeCompare(b.team||'','ko');return sortedDays().map(d=>withDay(d.id,()=>{const dd=day(),ab=[],late=[],early=[],both=[],uk=[];
-    for(const p of [...S.staff].sort((a,b)=>(a.name||'').localeCompare(b.name||'','ko'))){if(!p.name)continue;const av=parseAvail(PD(p).avail);if(av.absent)ab.push(p);else{if(av.kind==='unknown')uk.push([p,PD(p).avail]);if(av.st>dd.st&&av.en<dd.en)late.push([p,fmt(av.st)+'-'+fmt(av.en),av.st]);else if(av.st>dd.st)late.push([p,fmt(av.st)+'~',av.st]);else if(av.en<dd.en)early.push([p,'~'+fmt(av.en),av.en])}}
+    for(const p of [...S.staff].sort((a,b)=>(a.name||'').localeCompare(b.name||'','ko'))){if(!p.name)continue;const av=parseAvail(PD(p).avail);if(av.absent)ab.push(p);else{if(av.kind==='unknown')uk.push([p,PD(p).avail]);const rz=PD(p).reason?' '+PD(p).reason:'';if(av.st>dd.st&&av.en<dd.en)late.push([p,fmt(av.st)+'-'+fmt(av.en)+rz,av.st]);else if(av.st>dd.st)late.push([p,fmt(av.st)+'~'+rz,av.st]);else if(av.en<dd.en)early.push([p,'~'+fmt(av.en)+rz,av.en])}}
     const ch=(p,t)=>`<button class="chip tm" style="--tc:${teamCol(p.team)}" title="${esc(p.team||'소속 없음')}" data-person="${esc(p.id)}" data-pday="${esc(d.id)}">${esc(p.short||p.name)}${t?` <small>${esc(t)}</small>`:''}</button>`;
     const line=(lab,arr,f,cls)=>arr.length?`<div class="asl ${cls}"><b>${lab} ${arr.length}</b><span>${arr.map(f).join('')}</span></div>`:'';
     const B=[['오전',dd.st,720],['점심',720,780],['오후',780,1080],['저녁',1080,1140],['저녁 이후',1140,dd.en]].map(([n,a,b])=>[n,Math.max(a,dd.st),Math.min(b,dd.en)]).filter(x=>x[2]>x[1]),PR=S.staff.filter(p=>p.name).map(p=>[p,parseAvail(PD(p).avail)]).filter(x=>!x[1].absent);
