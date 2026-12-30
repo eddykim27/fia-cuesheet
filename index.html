@@ -525,7 +525,18 @@ function cueExport(){const c=cueCalc(),B='border:1px solid #000;padding:4px 6px;
     const time=fmt(x.st)+'~'+fmt(x.en),K=(ii,col)=>`${g.id}:${ii}:${col}`;
     it.forEach((i,ii)=>{h+=(ii?'<tr>':'<tr data-brk="1">')+cueRowHTML(g,gi,x,ii,td,B)+'</tr>';tsv.push(cueRowTSV(g,x,ii).map(tsvCell).join('\t'))})});
   return{html:h+'</table>',text:tsv.join('\n')}}
-function cueFromRows(rows){const segs=[];let start=null,run=null,startNo=null,numCount=0,title='',ix={l:-1,sc:-1,note:6};
+function normCueRows(rows){const cl=x=>String(x??'').replace(/\s+/g,' ').trim(),hi=rows.findIndex(r=>r.some(c=>/^time$/i.test(cl(c))));if(hi<0)return rows;
+  const H=rows[hi].map(c=>cl(c).replace(/\s/g,'').toLowerCase()),f=(...ks)=>H.findIndex(h=>ks.includes(h)),ix={no:f('no','번호','#'),ord:f('순서','구분','순서명','프로그램'),time:f('time','시간'),rt:f('r.time','rt','r.t','소요','소요시간','분'),t:f('내용','세부내용','순서내용'),perf:f('출연','담당','진행','출연자'),s:f('음향','사운드'),l:f('조명','라이트'),sc:f('스크린','영상','미디어','화면'),note:f('비고','메모','참고')};
+  const std=ix.no===0&&ix.time===1&&ix.rt===2&&ix.t===3&&ix.ord<0;if(std)return rows;
+  let title='';for(const r of rows.slice(0,hi)){const v=r.map(cl).filter(Boolean);if(v.length){title=v[0];break}}
+  const g=(r,k)=>k>=0?String(r[k]??'').trim():'',out=[];if(title)out.push([title]);out.push(['No','TIME','R.TIME','내용','출연','음향','조명','스크린','비고']);
+  for(const r of rows.slice(hi+1)){if(r.some(c=>/^time$/i.test(cl(c))))continue;let tm=g(r,ix.time).replace(/\s*[~\-–]\s*/,'~').replace(/\b(\d):/g,'0$1:'),rt=(/(\d+)/.exec(g(r,ix.rt))||[])[1]||'';
+    const ord=g(r,ix.ord),t=g(r,ix.t),tt=[ord,t].filter(Boolean).join(ord&&t?'\n':'');
+    if(!tm&&!tt&&!g(r,ix.no)&&!g(r,ix.note)&&!g(r,ix.perf))continue;
+    if(!tm&&rt){const m=/(\d{1,2}:\d{2})\s*[~\-–]\s*(\d{1,2}:\d{2})/.exec(g(r,ix.rt));if(m)tm=m[1]+'~'+m[2]}
+    out.push([g(r,ix.no),tm,rt,tt,g(r,ix.perf),g(r,ix.s),g(r,ix.l),g(r,ix.sc),g(r,ix.note)])}
+  return out}
+function cueFromRows(rows){rows=normCueRows(rows);const segs=[];let start=null,run=null,startNo=null,numCount=0,title='',ix={l:-1,sc:-1,note:6};
   for(const r0 of rows){const r=[...r0,'','','','','','','','',''].map(x=>String(x??'').trim());
     if(r[1].toUpperCase()==='TIME'||r[0]==='No'){const f=k=>r.findIndex(x=>x===k);ix={l:f('조명'),sc:f('스크린'),note:f('비고')>=0?f('비고'):6};continue}
     if(ix.note!==6&&r.length){r[6]=r[ix.note]}
