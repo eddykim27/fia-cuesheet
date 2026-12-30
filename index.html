@@ -525,15 +525,20 @@ function cueExport(){const c=cueCalc(),B='border:1px solid #000;padding:4px 6px;
     const time=fmt(x.st)+'~'+fmt(x.en),K=(ii,col)=>`${g.id}:${ii}:${col}`;
     it.forEach((i,ii)=>{h+=(ii?'<tr>':'<tr data-brk="1">')+cueRowHTML(g,gi,x,ii,td,B)+'</tr>';tsv.push(cueRowTSV(g,x,ii).map(tsvCell).join('\t'))})});
   return{html:h+'</table>',text:tsv.join('\n')}}
-function normCueRows(rows){const cl=x=>String(x??'').replace(/\s+/g,' ').trim(),hi=rows.findIndex(r=>r.some(c=>/^time$/i.test(cl(c))));if(hi<0)return rows;
-  const H=rows[hi].map(c=>cl(c).replace(/\s/g,'').toLowerCase()),f=(...ks)=>H.findIndex(h=>ks.includes(h)),ix={no:f('no','번호','#'),ord:f('순서','구분','순서명','프로그램'),time:f('time','시간'),rt:f('r.time','rt','r.t','소요','소요시간','분'),t:f('내용','세부내용','순서내용'),perf:f('출연','담당','진행','출연자'),s:f('음향','사운드'),l:f('조명','라이트'),sc:f('스크린','영상','미디어','화면'),note:f('비고','메모','참고')};
-  const std=ix.no===0&&ix.time===1&&ix.rt===2&&ix.t===3&&ix.ord<0;if(std)return rows;
+function normCueRows(rows){const cl=x=>String(x??'').replace(/\s+/g,' ').trim(),key=x=>cl(x).replace(/[\s\[\]()]/g,'').toLowerCase();
+  const PAT={rt:[/^r\.?t(ime)?/,/^러닝/,/^소요/,/^분$/,/^min/],time:[/^time$/,/^시간$/,/^시각$/,/^time/,/시간$/],no:[/^no\.?$/,/^번호$/,/^#$/,/^순번$/],ord:[/^순서/,/^구분/,/^프로그램/,/^식순/,/^항목/],t:[/^내용/,/^세부/,/^진행내용/,/^content/],perf:[/^출연/,/^담당/,/^진행자?$/,/^인도/,/^사회/],s:[/^음향/,/^사운드/,/^sound/,/^audio/],l:[/^조명/,/^라이트/,/^light/],sc:[/^스크린/,/^영상/,/^미디어/,/^화면/,/^자막/,/^screen/,/^video/],note:[/^비고/,/^메모/,/^참고/,/^note/,/^특이/]};
+  const score=r=>{const H=r.map(key);return Object.values(PAT).filter(ps=>H.some(h=>h&&ps.some(re=>re.test(h)))).length};
+  let hi=-1,best=1;rows.slice(0,40).forEach((r,i)=>{const sc=score(r);if(sc>best){best=sc;hi=i}});if(hi<0)return rows;
+  const H=rows[hi].map(key),used=new Set(),ix={};for(const k of ['rt','time','no','ord','t','perf','s','l','sc','note']){let j=-1;for(const re of PAT[k]){j=H.findIndex((h,q)=>h&&!used.has(q)&&re.test(h));if(j>=0)break}ix[k]=j;if(j>=0)used.add(j)}
+  if(ix.t<0&&ix.ord>=0){ix.t=ix.ord;ix.ord=-1}
+  if(ix.no===0&&ix.time===1&&ix.rt===2&&ix.t===3&&ix.ord<0)return rows;
   let title='';for(const r of rows.slice(0,hi)){const v=r.map(cl).filter(Boolean);if(v.length){title=v[0];break}}
-  const g=(r,k)=>k>=0?String(r[k]??'').trim():'',out=[];if(title)out.push([title]);out.push(['No','TIME','R.TIME','내용','출연','음향','조명','스크린','비고']);
-  for(const r of rows.slice(hi+1)){if(r.some(c=>/^time$/i.test(cl(c))))continue;let tm=g(r,ix.time).replace(/\s*[~\-–]\s*/,'~').replace(/\b(\d):/g,'0$1:'),rt=(/(\d+)/.exec(g(r,ix.rt))||[])[1]||'';
+  const g=(r,k)=>k>=0?String(r[k]??'').trim():'',out=[];if(title)out.push([title]);out.push(['No','TIME','R.TIME','내용','출연','음향','조명','스크린','비고']);let clock=null;
+  for(const r of rows.slice(hi+1)){if(score(r)>=3)continue;let tm=g(r,ix.time).replace(/\s*[~\-–]\s*/,'~').replace(/(^|~)(\d):/g,'$10$2:'),rtx=g(r,ix.rt),rt=(/(\d+)/.exec(rtx)||[])[1]||'';
     const ord=g(r,ix.ord),t=g(r,ix.t),tt=[ord,t].filter(Boolean).join(ord&&t?'\n':'');
     if(!tm&&!tt&&!g(r,ix.no)&&!g(r,ix.note)&&!g(r,ix.perf))continue;
-    if(!tm&&rt){const m=/(\d{1,2}:\d{2})\s*[~\-–]\s*(\d{1,2}:\d{2})/.exec(g(r,ix.rt));if(m)tm=m[1]+'~'+m[2]}
+    if(!/\d{1,2}:\d{2}/.test(tm)){tm='';const m=/(\d{1,2}:\d{2})\s*[~\-–]\s*(\d{1,2}:\d{2})/.exec(rtx);if(m)tm=m[1]+'~'+m[2]}
+    if(!tm&&ix.time<0&&rt&&(tt||g(r,ix.no))){if(clock==null)clock=19*60;tm=fmt(clock)+'~'+fmt(clock+ +rt);clock+= +rt}
     out.push([g(r,ix.no),tm,rt,tt,g(r,ix.perf),g(r,ix.s),g(r,ix.l),g(r,ix.sc),g(r,ix.note)])}
   return out}
 function cueFromRows(rows){rows=normCueRows(rows);const segs=[];let start=null,run=null,startNo=null,numCount=0,title='',ix={l:-1,sc:-1,note:6};
