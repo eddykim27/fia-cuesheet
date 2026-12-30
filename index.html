@@ -183,6 +183,14 @@ table.staff tbody{counter-reset:sn}table.staff tbody tr{counter-increment:sn}tab
 #gsbar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink,#222);color:#fff;padding:10px 14px;border-radius:12px;display:flex;gap:10px;align-items:center;z-index:60;box-shadow:0 6px 24px rgba(0,0,0,.25);font-size:14px}#gsbar small{opacity:.75}#gsbar button{min-height:32px;background:#fff;color:#222;border:0;border-radius:8px;padding:0 12px}#gsbar button.primary{background:#2f6fb5;color:#fff}.grpinfo{background:#eef3fb;border-radius:8px;padding:8px 10px;font-size:13px}
 .chip .cx{border:0;background:none;padding:0 0 0 4px;min-height:0;font-size:11px;color:var(--mut,#888);cursor:pointer}.chip .cx:hover{color:var(--acc)}.chip.outc{text-decoration:line-through;opacity:.7;border-style:dashed}
 button.chip.team{cursor:pointer;min-height:0;font:inherit;font-size:12px;font-weight:600}button.chip.team.on{background:var(--pc);color:#fff}button.chip.tmn{cursor:pointer;min-height:0;font:inherit;font-size:12px}
+.nmc{position:relative}.rsb{display:inline-block;font-size:10px;color:#2e8b57;font-weight:700;margin-left:2px;white-space:nowrap}.ptg.want{box-shadow:inset 0 0 0 1.5px #e0a800}.rp.wt{box-shadow:inset 0 0 0 1.5px #e0a800}.wtb{font-size:10px;background:#fff3c4;color:#8a6500;border-radius:4px;padding:0 4px}.rnote{background:#f6f6f2;border-radius:8px;padding:6px 10px;font-size:13px;margin:2px 0 6px}
+main.ask{max-width:640px;margin:0 auto;padding:18px 16px 60px;font-size:16px}.ask .ah h1{font-size:22px;margin:4px 0}.ask .ah p{color:var(--mute,#666);margin:0 0 14px}.ask #aq{width:100%;font-size:17px;padding:12px;border:1px solid var(--line);border-radius:10px;margin-bottom:10px}
+#apl{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}.apn{display:flex;flex-direction:column;align-items:flex-start;padding:10px 12px;border-radius:10px;min-height:0;text-align:left}.apn small{color:var(--mute,#777);font-size:12px}.ask .lnk{background:none;border:0;color:#2f6fb5;text-decoration:underline;padding:8px 0;min-height:0}
+.awho{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#f3f6fb;border-radius:10px;padding:10px 12px;margin-bottom:12px}.awho input,.awho select{font-size:16px;padding:6px 8px}
+.aday{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0;background:var(--paper,#fff)}.aday.need{border-color:var(--acc);box-shadow:0 0 0 2px color-mix(in srgb,var(--acc) 30%,transparent)}.aday h3{margin:0 0 8px;font-size:17px}.aday h3 small{font-weight:400;color:var(--mute,#777)}
+.aopt{display:flex;gap:8px;flex-wrap:wrap}.aopt label{border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer}.aopt label:has(input:checked){background:var(--ink,#222);color:#fff;border-color:var(--ink,#222)}.aopt input{display:none}
+.at,.ax,.aw{margin-top:10px}.at input{font-size:16px;padding:6px}.ax input{width:100%;font-size:16px;padding:8px}.aw div{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.awp{border:1px dashed var(--line);border-radius:999px;padding:5px 11px}.awp:has(input:checked){border-style:solid;background:#fff3c4}
+.anote{display:block;margin:14px 0}.anote textarea{width:100%;font-size:15px}.abig{width:100%;font-size:18px;padding:14px;border-radius:12px;margin-top:6px}.adone{text-align:center;padding:60px 10px}.adone .big{font-size:64px;color:#2e8b57}
 .tlgrp{padding:6px 8px 3px;font-size:12px;font-weight:700;color:var(--ink);border-left:4px solid var(--pc);background:color-mix(in srgb,var(--pc) 12%,transparent);margin-top:6px}
 .bar.bad{outline:2px solid var(--acc);outline-offset:1px}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin:8px 0}
@@ -570,11 +578,62 @@ function cardHTML(t,r,pc){pc=pc||P()[t.part]?.color||'#888';const {flag}=ana(),n
   return `<div class="card ${short?'short':''}" data-s="${toMin(t.st)??0}" data-e="${toMin(t.en)??0}" data-task="${esc(t.id)}" style="--pc:${esc(pc)}" tabindex="0"><div class="ch"><span class="tt">${esc(t.title||'(제목 없음)')}</span><span class="tm">${esc(t.st)}~${esc(t.en)}</span>${need?`<span class="need">${nE}/${need}</span>`:''}</div>
   <div class="chips">${t.all?'<span class="chip all">전원</span>':''}${t.multi?'<span class="chip all">겸직</span>':''}${t.grp?`<span class="chip grpb">${esc(sibs(t).map(x=>P()[x.part]?.name).filter(Boolean).join(' · '))}</span>`:''}${pm&&!t.all&&!P()[t.part]?.common?(t.showN?`<button class="chip team on" data-act="tNames" data-tid="${esc(t.id)}" title="팀원 이름 숨기기">팀원 ${gMem(t).length} ▴</button>${gMem(t).map(pid=>`<button class="chip tmn ${flag[t.id+'|'+pid]||''}" data-act="tNames" data-tid="${esc(t.id)}" title="눌러서 이름 숨기기">${esc(sname(pid))}</button>`).join('')}`:`<button class="chip team" data-act="tNames" data-tid="${esc(t.id)}" title="팀원 이름 보기: ${esc(gMem(t).map(sname).join(', '))}">팀원 ${gMem(t).length}</button>`):''}${ex.map(pid=>`<span class="chip ${flag[t.id+'|'+pid]||''}" data-person="${esc(pid)}">${esc(sname(pid))}</span>`).join('')}</div>
   ${t.ext?`<div class="ext">${br(t.ext)}</div>`:''}</div>`}
+const SITE='https://eddykim27.github.io/fia-cuesheet/';
+function askLink(){const base=(typeof API!=='undefined'&&API&&/^https?:/.test(location.href))?location.origin+location.pathname:SITE;return base+'?ask='+encodeURIComponent(S.id)}
+function askModal(){const L=S.staff.filter(p=>p.name),done=L.filter(p=>p.resp),miss=L.filter(p=>!p.resp).sort((a,b)=>teamRank(a.team)-teamRank(b.team)||a.name.localeCompare(b.name,'ko')),link=askLink();
+  const days=sortedDays().map(d=>`${dlab(d)} ${d.st}~${d.en}`).join('\n');
+  const msg=`[${S.event.title||'집회'}] 스탭 일정 조사\n아래 링크에서 본인 이름을 고르고 날짜별로 올 수 있는 시간을 입력해 주세요 🙏\n\n${days}\n\n${link}`;
+  openModal(`<h3>일정 물어보기</h3><p class="muted">스탭들이 링크에서 이름을 고르고 날짜별 참석 가능 시간을 입력하면 이 스탭 명단에 <b>바로 반영</b>돼요. 날짜·시간은 ‘집회 셋팅 정보’에 적은 일정이 그대로 나와요.</p>
+  <label class="ck"><input type="checkbox" data-act="askParts" ${S.settings.askParts?'checked':''}> 날짜별로 <b>할 수 있는 파트</b>도 물어보기 <small class="muted">(응답한 파트는 명단에서 ★로 보여요)</small></label>
+  <h4>링크</h4><div class="r2"><input id="askL" value="${esc(link)}" readonly style="flex:1"><button data-act="askCopy" data-src="askL">링크 복사</button></div>
+  <h4>단톡방에 보낼 문구</h4><textarea id="askM" rows="7" style="width:100%">${esc(msg)}</textarea><div style="text-align:right"><button data-act="askCopy" data-src="askM">문구 복사</button></div>
+  <h4>응답 ${done.length} / ${L.length}명</h4>${miss.length?`<p class="muted" style="margin:4px 0">아직 응답 안 한 사람 ${miss.length}명</p><div class="chips">${miss.map(p=>`<span class="chip tm" style="--tc:${teamCol(p.team)}">${esc(p.short||p.name)}</span>`).join('')}</div><textarea id="askMiss" hidden>${esc(miss.map(p=>p.name).join(', '))}</textarea><div style="text-align:right;margin-top:6px"><button data-act="askCopy" data-src="askMiss">미응답 이름 복사</button></div>`:'<p>모두 응답했어요 🎉</p>'}
+  <p class="muted" style="font-size:12px">링크를 가진 사람은 누구나 응답할 수 있어요. 스탭 단톡방에만 공유해 주세요.${typeof API==='undefined'||!API?'<br>응답은 사이트(github.io) 주소에서 열어야 바로 반영돼요.':''}</p>
+  <div class="mfoot"><button class="primary" data-act="modalClose">닫기</button></div>`)}
+function applyResp(E,r){let p=r.pid&&E.staff.find(x=>x.id===r.pid);if(!p){const nm=(r.name||'').trim();if(!nm)return null;p=E.staff.find(x=>x.name===nm);if(!p){p={id:'s'+Math.random().toString(36).slice(2,9),name:nm,short:nm.length>2?nm.slice(-2):nm,team:r.team||'',gender:'',days:{},note:''};E.staff.push(p)}}
+  p.days=p.days||{};for(const [did,a] of Object.entries(r.days||{})){const d=E.days.find(x=>x.id===did);if(!d)continue;const v=p.days[did]||(p.days[did]={avail:'O',parts:[]});
+    if(a.mode==='x'){v.avail='X';v.reason=a.reason||''}else if(a.mode==='t'&&a.from&&a.to&&!(a.from===d.st&&a.to===d.en)){v.avail=`${a.from}~${a.to}`;v.reason=''}else{v.avail='O';v.reason=''}
+    if(Array.isArray(a.want))v.want=a.want.filter(id=>(d.parts||[]).some(x=>x.id===id))}
+  if(r.note)p.respNote=r.note;p.resp={at:r.at||Date.now()};return p}
+function askBoot(evId,io){document.title='일정 조사';const root=document.body;root.innerHTML='<main class="ask"><div class="empty">불러오는 중이에요…</div></main>';const M=()=>$('main.ask');let E=null,sel=null,newP=false;
+  const load=async()=>{const j=await io.get();if(!j||!j.ok||!j.state)throw new Error('load');const st=migrate(j.state);st.events.forEach(normEv);return{j,st}};
+  const dsort=()=>[...E.days].sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));
+  const drawPick=q=>{const L=E.staff.filter(p=>p.name&&(!q||(p.name+(p.short||'')).includes(q))).sort((a,b)=>a.name.localeCompare(b.name,'ko'));
+    $('#apl').innerHTML=L.map(p=>`<button class="apn" data-pid="${esc(p.id)}"><b>${esc(p.name)}</b><small>${esc(p.team||'')}${p.resp?' · 응답함':''}</small></button>`).join('')||'<p class="muted">찾는 이름이 없어요</p>'};
+  const drawForm=()=>{const p=sel,ask=!!E.settings.askParts,days=dsort();
+    M().querySelector('#af').innerHTML=`<div class="awho">${newP?`<label>이름 <input id="anm" placeholder="이름" value=""></label><label>소속 <select id="atm">${['피아','픽','패션','기타'].map(t=>`<option>${t}</option>`).join('')}</select></label>`:`<b>${esc(p.name)}</b> <small>${esc(p.team||'')}</small>`} <button class="lnk" id="aback">← 이름 다시 고르기</button></div>
+    ${days.map(d=>{const v=(p&&p.days&&p.days[d.id])||{},a=String(v.avail||'').trim(),isX=/^x/i.test(a),m=/^(\d{1,2}:\d{2})?\s*~\s*(\d{1,2}:\d{2})?$/.exec(a),mode=p&&p.resp?(isX?'x':m?'t':'o'):'',fr=m&&m[1]||d.st,to=m&&m[2]||d.en;
+      return `<section class="aday" data-did="${esc(d.id)}"><h3>${esc(dlab(d))} <small>${esc(d.st)}~${esc(d.en)}</small></h3>
+      <div class="aopt"><label><input type="radio" name="m_${d.id}" value="o" ${mode==='o'?'checked':''}> 전체 참석 가능</label><label><input type="radio" name="m_${d.id}" value="t" ${mode==='t'?'checked':''}> 일부 시간만</label><label><input type="radio" name="m_${d.id}" value="x" ${mode==='x'?'checked':''}> 불참</label></div>
+      <div class="at" ${mode==='t'?'':'hidden'}><input type="time" class="afr" min="${esc(d.st)}" max="${esc(d.en)}" value="${esc(fr)}"> 부터 <input type="time" class="ato" min="${esc(d.st)}" max="${esc(d.en)}" value="${esc(to)}"> 까지</div>
+      <div class="ax" ${mode==='x'?'':'hidden'}><input class="ars" placeholder="불참 사유 (선택)" value="${esc(isX?v.reason||'':'')}"></div>
+      ${ask&&(d.parts||[]).some(x=>!x.common)?`<div class="aw"><small>할 수 있는 파트 (여러 개 선택 가능)</small><div>${d.parts.filter(x=>!x.common).map(x=>`<label class="awp"><input type="checkbox" value="${esc(x.id)}" ${(v.want||[]).includes(x.id)?'checked':''}> ${esc(x.name)}</label>`).join('')}</div></div>`:''}</section>`}).join('')}
+    <label class="anote">전달할 내용 (선택)<textarea id="anote" rows="2">${esc(p&&p.respNote||'')}</textarea></label>
+    <button class="primary abig" id="asub">제출하기</button><p class="muted" id="amsg"></p>`;M().querySelector('#apick').hidden=true;window.scrollTo(0,0)};
+  const draw=()=>{const ttl=E.event.title||'집회';M().innerHTML=`<header class="ah"><h1>${esc(ttl)}</h1><p>스탭 일정 조사 · 본인 이름을 고르고 날짜별로 올 수 있는 시간을 알려 주세요.</p></header>
+    <div id="apick"><input id="aq" placeholder="이름 검색" autocomplete="off"><div id="apl"></div><button class="lnk" id="anew">명단에 내 이름이 없어요</button></div><div id="af"></div>`;drawPick('')};
+  root.addEventListener('input',e=>{if(e.target.id==='aq')drawPick(e.target.value.trim())});
+  root.addEventListener('change',e=>{const r=e.target;if(r.type==='radio'&&r.name.startsWith('m_')){const sec=r.closest('.aday');sec.querySelector('.at').hidden=r.value!=='t';sec.querySelector('.ax').hidden=r.value!=='x'}});
+  root.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+    if(b.classList.contains('apn')){sel=E.staff.find(x=>x.id===b.dataset.pid);newP=false;drawForm();return}
+    if(b.id==='anew'){sel=null;newP=true;drawForm();return}
+    if(b.id==='aback'){M().querySelector('#af').innerHTML='';M().querySelector('#apick').hidden=false;return}
+    if(b.id==='asub'){const msg=$('#amsg'),r={pid:sel&&sel.id,at:Date.now(),days:{},note:$('#anote').value.trim()};if(newP){r.name=$('#anm').value.trim();r.team=$('#atm').value;if(!r.name){msg.textContent='이름을 적어 주세요';return}}
+      for(const sec of $$('.aday')){const did=sec.dataset.did,m=sec.querySelector('input[type=radio]:checked');if(!m){msg.textContent='모든 날짜에 참석 여부를 골라 주세요';sec.scrollIntoView({behavior:'smooth',block:'center'});sec.classList.add('need');return}
+        const a={mode:m.value};if(a.mode==='t'){a.from=sec.querySelector('.afr').value;a.to=sec.querySelector('.ato').value;const dd=E.days.find(x=>x.id===did),f2=x=>x.padStart(5,'0');if(!a.from||!a.to||f2(a.from)>=f2(a.to)){msg.textContent='시간을 확인해 주세요 (시작이 끝보다 빨라야 해요)';sec.scrollIntoView({block:'center'});return}if(f2(a.from)<f2(dd.st)||f2(a.to)>f2(dd.en)){msg.textContent=`${dlab(dd)}는 ${dd.st}~${dd.en} 사이로 적어 주세요`;sec.scrollIntoView({block:'center'});return}}
+        if(a.mode==='x')a.reason=sec.querySelector('.ars').value.trim();const w=sec.querySelector('.aw');if(w)a.want=[...w.querySelectorAll('input:checked')].map(x=>x.value);r.days[did]=a}
+      b.disabled=true;msg.textContent='제출하는 중이에요…';
+      for(let k=0;k<8;k++){try{const {j,st}=await load(),ev=st.events.find(x=>x.id===evId);if(!ev)throw new Error('ev');const pp=applyResp(ev,r);if(!pp)throw new Error('name');r.pid=pp.id;const res=await io.post({baseRev:j.rev||0,state:st});
+          if(res&&res.ok){M().innerHTML=`<div class="adone"><div class="big">✓</div><h2>${esc(pp.name)}님, 제출됐어요!</h2><p>응답이 스탭 명단에 바로 반영됐어요. 바뀐 일정이 있으면 이 링크에서 다시 제출하면 돼요.</p><button class="lnk" onclick="location.reload()">다시 입력하기</button></div>`;return}
+          if(!(res&&res.conflict))throw new Error((res&&res.error)||'save')}catch(err){if(k===7){msg.textContent='제출하지 못했어요. 잠시 후 다시 눌러 주세요 ('+(err.message||err)+')';b.disabled=false;return}}
+        await new Promise(z=>setTimeout(z,400+Math.random()*900))}
+      b.disabled=false;msg.textContent='지금 저장하는 사람이 많아요. 잠시 후 다시 눌러 주세요'}});
+  load().then(({st})=>{E=st.events.find(x=>x.id===evId);if(!E){M().innerHTML='<div class="empty">링크가 올바르지 않아요. 담당자에게 다시 받아 주세요.</div>';return}draw()}).catch(()=>{M().innerHTML='<div class="empty">불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.</div>'})}
 function rosterModal(pid,bodyOnly){const pt=P()[pid];if(!pt)return;const d=curDay(),L=[...S.staff].filter(p=>p.name).sort((a,b)=>teamRank(a.team)-teamRank(b.team)||(a.team||'').localeCompare(b.team||'','ko')||a.name.localeCompare(b.name,'ko'));
   const q=(U.rq||'').trim(),groups={};for(const p of L){if(q&&!(p.name+(p.short||'')).includes(q))continue;(groups[p.team||'소속 없음']=groups[p.team||'소속 없음']||[]).push(p)}
   const n=S.staff.filter(p=>PD(p).parts.includes(pid)).length;
   const body=Object.entries(groups).map(([tm,ps])=>`<h4 style="margin:10px 0 4px;color:${teamCol(tm)}">${esc(tm)}</h4><div class="rlist">${ps.map(p=>{const x=PD(p),on=x.parts.includes(pid),av=parseAvail(x.avail),oth=x.parts.filter(y=>y!==pid&&P()[y]).map(y=>P()[y].name);
-    return `<button class="rp ${on?'on':''} ${av.absent?'abs':''}" data-act="rosterTg" data-pid="${esc(p.id)}" data-part="${esc(pid)}" style="--pc:${esc(pt.color)}"><b>${on?'✓ ':''}${esc(p.short||p.name)}</b><small>${av.absent?'불참':esc(av.label)}${oth.length?' · '+esc(oth.join(', ')):''}</small></button>`}).join('')}</div>`).join('');
+    const wt=(x.want||[]).includes(pid);return `<button class="rp ${on?'on':''} ${av.absent?'abs':''} ${wt?'wt':''}" data-act="rosterTg" data-pid="${esc(p.id)}" data-part="${esc(pid)}" style="--pc:${esc(pt.color)}"><b>${on?'✓ ':''}${esc(p.short||p.name)}${wt?' <span class="wtb">희망</span>':''}</b><small>${av.absent?'불참':esc(av.label)}${oth.length?' · '+esc(oth.join(', ')):''}</small></button>`}).join('')}</div>`).join('');
   if(bodyOnly){const b=$('#rbody');if(b)b.innerHTML=body;const h=$('#rcnt');if(h)h.textContent=n+'명';return}
   openModal(`<h3><span style="color:${esc(pt.color)}">●</span> ${esc(pt.name)} 팀원 <span class="muted" style="font-weight:400"><span id="rcnt">${n}명</span> · ${esc(dlab(d))}</span></h3><p class="muted">눌러서 넣고 빼요. 다른 파트 이름이 보이면 이미 그 파트 팀원이에요.</p><input id="rq" placeholder="이름 검색" value="${esc(U.rq||'')}" style="width:100%;margin:4px 0 6px"><div id="rbody">${body}</div><div class="mact"><button class="primary" data-act="modalClose">완료</button></div>`);
   U.rpart=pid}
@@ -586,7 +645,7 @@ function rosterRow(parts){const {asg}=ana(),d=day(),ppl=[...S.staff].sort((a,b)=
 function renderGrid(){if(!PARTS().some(p=>p.id===U.part))U.part='all';const pm=P(),showP=p=>!p.common||TASKS().some(t=>t.part===p.id),parts=(U.part==='all'?PARTS():PARTS().filter(p=>p.id===U.part)).filter(showP);
   const cnt=pid=>TASKS().filter(t=>t.part===pid).length;
   V.innerHTML=`<section class="band"><div class="head"><div><h1>스탭 배치</h1><p class="sub">칸의 + 로 업무를 만들고, 업무를 눌러 사람을 넣고 빼요. 붉은 이름은 시간이 겹치거나 올 수 없는 시간에 들어간 사람이에요.</p></div>
-  <div class="tools"><button data-act="exp" data-fmt="pdf" data-kind="grid">PDF</button><button data-act="exp" data-fmt="png" data-kind="grid">이미지</button><button data-act="gridExport">스탭 큐시트 복사</button><button class="primary" data-act="review">검토</button></div></div>
+  <div class="tools"><button data-act="exp" data-fmt="pdf" data-kind="grid">PDF</button><button data-act="exp" data-fmt="png" data-kind="grid">이미지</button><button data-act="gridExport">스탭 큐시트 복사</button><button data-act="gridReset" title="이 날의 업무·배치를 비워요">초기화</button><button class="primary" data-act="review">검토</button></div></div>
   ${dayChips()}<div class="chipbar"><button class="pchip ${U.part==='all'?'on':''}" data-act="part" data-part="all">전체 파트</button>${PARTS().filter(showP).map(p=>`<button class="pchip ${U.part===p.id?'on':''}" draggable="true" data-dragpart="${esc(p.id)}" data-act="part" data-part="${esc(p.id)}" style="--pc:${esc(p.color)}"><span class="dot"></span>${esc(p.name)} <small>${cnt(p.id)}</small></button>`).join('')}
   <label class="ck" style="margin-left:8px"><input type="checkbox" data-act="compact" ${U.compact?'checked':''}> 업무 없는 시간 숨기기</label>
   <label class="gq" style="margin-left:auto">사람 검색 <input id="gq" value="${esc(U.gq)}" placeholder="이름" size="8"><button class="x" data-act="gqClr" title="지우기" ${U.gq?'':'hidden'}>×</button><span id="gqInfo" class="muted"></span></label></div>
@@ -815,9 +874,9 @@ function availCtl(p,dayId){return withDay(dayId,()=>{const v=PD(p),av=parseAvail
 const sortedDays=()=>[...S.days].sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));
 function staffRow(p){const cells=sortedDays().map(d=>withDay(d.id,()=>{const x=PD(p),av=parseAvail(x.avail);
     return `<td class="avc" data-day="${esc(d.id)}">${availCtl(p,d.id)}</td>
-    <td class="ptc" data-day="${esc(d.id)}">${PARTS().filter(y=>!y.common).map(y=>`<button class="ptg ${x.parts.includes(y.id)?'on':''}" data-act="ptg" data-part="${esc(y.id)}" style="--pc:${esc(y.color)}">${esc(y.name)}</button>`).join('')||'<span class="muted">파트 없음</span>'}</td>`})).join('');
+    <td class="ptc" data-day="${esc(d.id)}">${PARTS().filter(y=>!y.common).map(y=>`<button class="ptg ${x.parts.includes(y.id)?'on':''} ${(x.want||[]).includes(y.id)?'want':''}" data-act="ptg" data-part="${esc(y.id)}" style="--pc:${esc(y.color)}" ${(x.want||[]).includes(y.id)?'title="본인이 할 수 있다고 응답한 파트"':''}>${(x.want||[]).includes(y.id)?'★':''}${esc(y.name)}</button>`).join('')||'<span class="muted">파트 없음</span>'}</td>`})).join('');
   const tot=sortedDays().reduce((n,d)=>n+withDay(d.id,()=>(ana().asg[p.id]||[]).length),0);
-  return `<tr data-p="${esc(p.id)}"><td class="sn"></td><td><input data-sf="name" value="${esc(p.name)}" aria-label="이름"></td><td><input class="w-s" data-sf="short" value="${esc(p.short)}" aria-label="표시 이름"></td>
+  return `<tr data-p="${esc(p.id)}"><td class="sn"></td><td class="nmc"><input data-sf="name" value="${esc(p.name)}" aria-label="이름">${p.resp?`<span class="rsb" title="일정 응답 ${esc(new Date(p.resp.at).toLocaleString('ko-KR'))}">응답✓</span>`:''}</td><td><input class="w-s" data-sf="short" value="${esc(p.short)}" aria-label="표시 이름"></td>
   <td><input class="w-s" data-sf="team" value="${esc(p.team)}" list="teamsDL" aria-label="소속"></td><td><select data-sf="gender" aria-label="성별"><option value=""></option>${['남','여'].map(g=>`<option ${p.gender===g?'selected':''}>${g}</option>`).join('')}</select></td>
   ${cells}<td><input data-sf="note" value="${esc(p.note)}" aria-label="메모"></td><td class="ld">${tot?`${tot}건`:'—'} <button data-act="openP" style="min-height:28px;padding:1px 8px">보기</button></td><td><button class="del" data-act="delP" style="min-height:28px;padding:1px 8px">삭제</button></td></tr>`}
 const TEAMO=['피아','픽','패션'],TEAMC={'피아':'#2f6fb5','픽':'#2e8b57','패션':'#c0508a'};
@@ -834,7 +893,7 @@ function attSummary(){const tc=(a,b)=>teamRank(a.team)-teamRank(b.team)||(a.team
 function renderStaff(){const teams=[...new Set(S.staff.map(p=>p.team).filter(Boolean))].sort((a,b)=>teamRank(a)-teamRank(b)||a.localeCompare(b,'ko'));if(U.steam&&!teams.includes(U.steam))U.steam='';const list=S.staff.filter(p=>(!U.steam||p.team===U.steam)&&(!U.sq||(p.name+p.short+p.note).includes(U.sq)));
   const sums=sortedDays().map(d=>withDay(d.id,()=>{const a=S.staff.filter(p=>parseAvail(PD(p).avail).absent).length,u=S.staff.filter(p=>parseAvail(PD(p).avail).kind==='unknown').length;return `${esc(dlab(d,false)||d.name)} 불참 ${a}${u?` · 확인 필요 ${u}`:''}`})).join(' / ');
   V.innerHTML=`<section class="band"><div class="head"><div><h1>스탭 명단</h1><p class="sub">일자마다 참석 <b>O/X</b>를 먼저 고르고, 참석이면 오는 시간 ~ 가는 시간을 고쳐요(기본은 그날 셋팅 시간). 파트는 ‘스탭 배치’ 탭에서 업무에 사람을 넣으면서 정해요.</p></div>
-  <div class="tools"><button data-act="availAll" title="집회 셋팅 정보의 일자별 시간을 모든 사람에게 똑같이 넣어요 (파트는 그대로)">셋팅 정보 일괄 적용</button><button data-act="staffSort" title="이름 가나다순으로 정렬">재정렬</button><button data-act="resetModal" title="사람은 그대로 두고 참석·시간·파트만 비워요">초기화</button><button data-act="staffImport">명단 붙여넣기</button><button class="primary" data-act="staffAdd">+ 인원 추가</button></div></div>
+  <div class="tools"><button data-act="availAll" title="집회 셋팅 정보의 일자별 시간을 모든 사람에게 똑같이 넣어요 (파트는 그대로)">셋팅 정보 일괄 적용</button><button data-act="staffSort" title="이름 가나다순으로 정렬">재정렬</button><button data-act="resetModal" title="사람은 그대로 두고 참석·시간·파트만 비워요">초기화</button><button class="primary" data-act="askModal" title="스탭들이 직접 참석 가능 시간을 입력하는 링크를 만들어요">일정 물어보기 ${S.staff.length?`<small>${S.staff.filter(p=>p.resp).length}/${S.staff.filter(p=>p.name).length}</small>`:''}</button><button data-act="staffImport">명단 붙여넣기</button><button class="primary" data-act="staffAdd">+ 인원 추가</button></div></div>
   <div class="opts"><label>검색 <input id="sq" value="${esc(U.sq)}" size="10"></label>
   <span class="sum">총 ${S.staff.length}명 · ${sums}</span></div>
   <div class="tabs2">${[['',`전체 ${S.staff.length}`],...teams.map(t=>[t,`${t} ${S.staff.filter(p=>p.team===t).length}`])].map(([v,l])=>`<button class="${U.steam===v?'on':''}" data-act="steamTab" data-team="${esc(v)}" style="--tc:${v?teamCol(v):'var(--ink)'}">${esc(l)}</button>`).join('')}</div>
@@ -909,6 +968,7 @@ function personForm(p){const av=parseAvail(PD(p).avail);return `<div class="dh">
   ${S.days.length>1?`<div class="chipbar">${sortedDays().map(d=>`<button class="pchip ${d.id===curDay().id?'on':''}" data-act="pday" data-day="${esc(d.id)}">${esc(dlab(d))}</button>`).join('')}</div>`:''}
   <div class="fl">${esc(dlab(curDay()))} 참석 · 시간${availCtl(p,curDay().id)}</div>
   <div class="fl">${esc(dlab(curDay()))} 파트 <small class="muted">· 눌러서 넣고 빼요</small><div class="chips pparts">${PARTS().filter(x=>!x.common).map(x=>{const on=PD(p).parts.includes(x.id);return `<button class="pp ${on?'on':''}" style="--pc:${esc(x.color)}" data-act="pPartTg" data-part="${esc(x.id)}" title="${on?esc(x.name)+' 팀에서 빼기':esc(x.name)+' 팀에 넣기'}">${on?'':'+ '}${esc(x.name)}${on?' <b>✕</b>':''}</button>`}).join('')||'<span class="muted">셋팅 정보에 파트가 없어요</span>'}</div></div>
+  ${(PD(p).want||[]).length?`<p class="muted" style="margin:2px 0 6px">★ 할 수 있다고 응답한 파트: ${esc(PD(p).want.map(id=>P()[id]?.name).filter(Boolean).join(', '))}</p>`:''}${p.respNote?`<p class="rnote">💬 ${esc(p.respNote)}</p>`:''}
   <label class="fl">메모<input data-pf2="note" value="${esc(p.note)}"></label><div id="pdyn">${personDyn(p)}</div>
   <div class="mfoot"><button class="del" data-act="clrP">이 사람 배치 모두 해제</button></div>`}
 function personDyn(p){const {asg,gapsBy,flag}=ana(),pm=P(),list=(asg[p.id]||[]).slice().sort((a,b)=>a.st-b.st),av=parseAvail(PD(p).avail);
@@ -1055,6 +1115,15 @@ document.addEventListener('click',e=>{const pc=e.target.closest&&e.target.closes
   case 'rosterEdit':U.rq='';rosterModal(el.dataset.part);break;
   case 'rosterTg':{const p=S.staff.find(x=>x.id===el.dataset.pid),pid=el.dataset.part;mutate(()=>{const x=PD(p),i=x.parts.indexOf(pid);i<0?x.parts.push(pid):x.parts.splice(i,1)});rosterModal(pid,true);break}
   case 'steamTab':U.steam=el.dataset.team;renderView();break;
+  case 'gridReset':{const d=curDay(),n=TASKS().length;openModal(`<h3>스탭 배치 초기화 <small class="muted">${esc(dlab(d))}</small></h3><p class="muted">고른 항목만 비워요. 잘못 눌러도 상단 ‘되돌리기’로 복구돼요.</p>
+    <label class="ck"><input type="radio" name="grW" value="ppl" checked> 사람 배치만 비우기 <small class="muted">— 업무는 남기고, 넣은 사람·추가 인원·빠진 팀원 기록을 지워요</small></label>
+    <label class="ck"><input type="radio" name="grW" value="tasks"> 업무 모두 지우기 <small class="muted">— 이 날 업무 ${n}개를 모두 지워요</small></label>
+    ${PM()?`<label class="ck"><input type="checkbox" id="grTeam"> 파트 팀원도 모두 해제 <small class="muted">— 맨 윗줄 팀원 배정을 비워요</small></label>`:''}
+    <div class="mfoot"><button data-act="modalClose">취소</button><button class="primary del" data-act="gridResetGo">초기화</button></div>`);break}
+  case 'gridResetGo':{const w=$('input[name=grW]:checked').value,tm=$('#grTeam')?.checked,did=curDay().id;mutate(()=>{if(w==='tasks')S.tasks=S.tasks.filter(t=>t.day!==did);else S.tasks.forEach(t=>{if(t.day===did){t.ppl=[];delete t.out}});if(tm)S.staff.forEach(p=>{const v=(p.days||{})[did];if(v)v.parts=[]})});closeModal();toast(w==='tasks'?'이 날 업무를 모두 지웠어요 (되돌리기 가능)':'사람 배치를 비웠어요 (되돌리기 가능)');break}
+  case 'askModal':askModal();break;
+  case 'askCopy':{const v=$('#'+el.dataset.src)?.value||'';(navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(()=>toast('복사했어요'),()=>{const t=$('#'+el.dataset.src);t.select();document.execCommand('copy');toast('복사했어요')});break}
+  case 'askParts':mutate(()=>{S.settings.askParts=!S.settings.askParts});askModal();break;
   case 'resetModal':openModal(`<h3>참석 · 시간 · 파트 초기화</h3><p class="muted">사람 명단(이름·소속·메모)은 그대로 둬요. 잘못 눌러도 상단 ‘되돌리기’로 복구돼요.</p>
     <h4>무엇을</h4><label class="ck"><input type="checkbox" id="rsAtt"> 참석 여부 → 모두 참석(O)으로, 불참 사유도 지움</label><label class="ck"><input type="checkbox" id="rsTime"> 시간 → 그날 셋팅 시간(종일)으로</label><label class="ck"><input type="checkbox" id="rsPart"> 파트 → 모두 빼기</label>
     <h4>어느 날</h4><select id="rsDay"><option value="">모든 날</option>${sortedDays().map(d=>`<option value="${esc(d.id)}">${esc(dlab(d))}</option>`).join('')}</select>
@@ -1198,11 +1267,19 @@ try{const cl=window.claude;if(cl&&cl.use)cl.use('artifact').then(a=>{ART=a||null
 /* ---------- Google Apps Script backend ---------- */
 if(!window.claude){DL={save:async({filename,data})=>{const b=data instanceof Blob?data:new Blob([data]);const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),8000);return{status:'saved'}}}}
 async function apiGet(){const r=await fetch(API+(API.includes('?')?'&':'?')+'t='+Date.now(),{cache:'no-store',redirect:'follow'});return r.json()}
-function applyRemote(j){R=migrate(j.state);R.events.forEach(normEv);BASE=j.rev||0;norm();if(U.ev&&!S){location.hash='home'}}
+let baseSnap=null;
+function respMerge(rem){if(!baseSnap)return null;const base=JSON.parse(baseSnap),J=JSON.stringify,ch=[];
+  const bE=Object.fromEntries((base.events||[]).map(e=>[e.id,e])),rIds=(rem.events||[]).map(e=>e.id).join(','),bIds=(base.events||[]).map(e=>e.id).join(',');if(rIds!==bIds)return null;
+  for(const re of rem.events){const be=bE[re.id],{staff:rs,...ro}=re,{staff:bs,...bo}=be;if(J(ro)!==J(bo))return null;const bS=Object.fromEntries(bs.map(p=>[p.id,p]));if(bs.some(p=>!rs.find(x=>x.id===p.id)))return null;
+    for(const p of rs){const bp=bS[p.id];if(bp&&J(p)===J(bp))continue;if(!p.resp||(bp&&bp.resp&&bp.resp.at===p.resp.at))return null;ch.push([re.id,p,bp])}}
+  const{events:a,rev:_r,...x1}=rem,{events:b,rev:_b,...x2}=base;if(J(x1)!==J(x2))return null;return ch}
+function respApply(ch){for(const[eid,p,bp]of ch){const E=R.events.find(e=>e.id===eid);if(!E)continue;let lp=E.staff.find(x=>x.id===p.id);if(!lp){E.staff.push(JSON.parse(JSON.stringify(p)));continue}lp.days=lp.days||{};
+  for(const[d,v]of Object.entries(p.days||{}))if(!bp||JSON.stringify(v)!==JSON.stringify((bp.days||{})[d]))lp.days[d]=JSON.parse(JSON.stringify(v));lp.resp=p.resp;if(p.respNote)lp.respNote=p.respNote}}
+function applyRemote(j){R=migrate(j.state);R.events.forEach(normEv);BASE=j.rev||0;baseSnap=JSON.stringify(j.state);norm();if(U.ev&&!S){location.hash='home'}}
 async function apiLoad(first){let j;try{j=await apiGet();if(!j||!j.ok)throw 0}catch(e){if(first)openModal(`<h3>저장 서버에 연결하지 못했어요</h3><p class="muted">지금 화면은 마지막으로 받은 내용이에요. 아래를 확인해 주세요.<br><small>오류 내용: ${esc(String((e&&(e.message||e.name))||e))}</small></p><ol class="steps"><li>구글 Apps Script에서 <b>배포 → 배포 관리</b>를 열어 <b>액세스 권한: 모든 사용자</b>(Anyone)인지 확인해요. ‘Google 계정이 있는 모든 사용자’로 되어 있으면 연결이 안 돼요.</li><li>편집기에서 <b>권한승인</b> 함수를 한 번 실행해 권한을 허용했는지 확인해요.</li><li>코드를 고쳤다면 <b>배포 관리 → 수정(연필) → 버전: 새 버전 → 배포</b>를 눌러야 반영돼요.</li><li>아래 주소를 새 탭에서 열었을 때 <code>{"ok":true…}</code>가 보이면 정상이에요.<br><a href="${API}" target="_blank" rel="noopener">${API}</a></li></ol><div class="mfoot"><button data-act="modalClose">닫기</button><button class="primary" onclick="location.reload()">다시 시도</button></div>`);return false}
   if(!j.state){if(first){BASE=0;dirty=true;updSave();toast('처음 사용이에요. 위쪽 저장을 누르면 지금 내용이 서버에 올라가요')}return true}
   if(!first&&j.rev===BASE)return true;
-  if(!first&&dirty){U.remoteNew=j;$('#bannerWrap').innerHTML=`<div class="banner">다른 사람이 새로 저장한 내용이 있어요. 내 변경을 저장하려면 <b>저장</b>을, 내 변경을 버리고 받으려면 <button data-act="takeRemote">새 내용 불러오기</button></div>`;return true}
+  if(!first&&dirty){const ch=respMerge(j.state);if(ch){respApply(ch);BASE=j.rev;baseSnap=JSON.stringify(j.state);persist();A={};renderAll();updSave();if(ch.length)toast(`일정 응답 ${ch.length}명을 반영했어요`);return true}U.remoteNew=j;$('#bannerWrap').innerHTML=`<div class="banner">다른 사람이 새로 저장한 내용이 있어요. 내 변경을 저장하려면 <b>저장</b>을, 내 변경을 버리고 받으려면 <button data-act="takeRemote">새 내용 불러오기</button></div>`;return true}
   applyRemote(j);
   if(first&&draft&&draft.dirty&&draft.base===BASE){R=migrate(draft.state);R.events.forEach(normEv);norm();dirty=true;setTimeout(()=>toast('저장하지 않은 변경을 이 브라우저에서 복원했어요'),300)}
   else if(first&&draft&&draft.dirty&&draft.base!==BASE){staleDraft=draft}
@@ -1210,13 +1287,16 @@ async function apiLoad(first){let j;try{j=await apiGet();if(!j||!j.ok)throw 0}ca
   A={};renderAll();updSave();return true}
 async function apiSave(force){if(!dirty&&!force)return toast('이미 저장돼 있어요');toast('저장 중…');const b=$('#saveBtn');b.disabled=true;
   try{const r=await fetch(API,{method:'POST',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({baseRev:BASE,force:!!force,state:R})});const j=await r.json();
-    if(j.ok){BASE=j.rev;R.rev=j.rev;dirty=false;persist();updSave();$('#bannerWrap').innerHTML='';toast('저장했어요. 링크를 연 모든 사람에게 반영돼요')}
+    if(j.ok){BASE=j.rev;R.rev=j.rev;baseSnap=JSON.stringify(R);dirty=false;persist();updSave();$('#bannerWrap').innerHTML='';toast('저장했어요. 링크를 연 모든 사람에게 반영돼요')}
+    else if(j.conflict&&!force&&(await(async()=>{try{const g=await apiGet(),ch=g&&g.ok&&g.state&&respMerge(g.state);if(!ch)return false;respApply(ch);BASE=g.rev;baseSnap=JSON.stringify(g.state);A={};renderAll();setTimeout(()=>apiSave(false),50);if(ch.length)toast(`일정 응답 ${ch.length}명을 합쳐서 다시 저장해요`);return true}catch(_){return false}})())){}
     else if(j.conflict){openModal(`<h3>다른 사람이 먼저 저장했어요</h3><p class="muted">내가 고치는 동안 다른 사람이 저장했어요. 어떻게 할까요?</p>
       <div class="mfoot"><button data-act="takeRemote">새 내용 불러오기 (내 변경 버리기)</button><button class="primary" data-act="forceSave">내 내용으로 덮어쓰기</button></div>`)}
     else toast('저장하지 못했어요: '+(j.error||'')+' (서버 …'+API.slice(-14,-5)+')')}catch(e){toast('저장하지 못했어요. 인터넷 연결을 확인해 주세요')}finally{b.disabled=false}}
 document.addEventListener('click',async e=>{const a=e.target.closest('[data-act=takeRemote],[data-act=forceSave]');if(!a)return;closeModal();
   if(a.dataset.act==='forceSave')return apiSave(true);try{const j=U.remoteNew||await apiGet();if(j&&j.ok&&j.state){dirty=false;applyRemote(j);persist();$('#bannerWrap').innerHTML='';A={};renderAll();updSave();toast('새 내용을 불러왔어요')}}catch(_){toast('불러오지 못했어요')}});
-if(API){V.innerHTML='<section class="band"><div class="empty">최신 내용을 불러오는 중이에요…</div></section>';
+const ASK=new URLSearchParams(location.search).get('ask');
+if(ASK&&API){askBoot(ASK,{get:apiGet,post:async body=>{const r=await fetch(API,{method:'POST',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});return r.json()}})}
+else if(API){V.innerHTML='<section class="band"><div class="empty">최신 내용을 불러오는 중이에요…</div></section>';
   Promise.race([apiLoad(true),new Promise(r=>setTimeout(()=>r('t'),9000))]).then(x=>{if(x==='t')toast('서버 응답이 느려요. 잠시 후 자동으로 다시 확인해요');route()});
   setInterval(()=>{if(!document.hidden)apiLoad(false)},30000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)apiLoad(false)});
